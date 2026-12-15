@@ -27,12 +27,9 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.ViewModel
-import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.compose.viewModel
-import androidx.lifecycle.viewmodel.initializer
-import androidx.lifecycle.viewmodel.viewModelFactory
 import com.zmr.rent.AppContainer
 import com.zmr.rent.R
 import com.zmr.rent.data.entity.Vehicle
@@ -82,17 +79,11 @@ class InventoryViewModel(
         cityRepository.addCity(newCity)
         newCity = ""
     }
-
-    companion object {
-        fun factory(container: AppContainer): ViewModelProvider.Factory = viewModelFactory {
-            initializer { InventoryViewModel(container.renterRepository, container.cityRepository) }
-        }
-    }
 }
 
 @Composable
 fun InventoryScreen(container: AppContainer, onBack: () -> Unit, onRenterClick: (Long) -> Unit) {
-    val viewModel: InventoryViewModel = viewModel(factory = InventoryViewModel.factory(container))
+    val viewModel = viewModel { InventoryViewModel(container.renterRepository, container.cityRepository) }
     val vehicles by viewModel.vehicles.collectAsStateWithLifecycle()
     val cities by viewModel.cities.collectAsStateWithLifecycle()
     val user by container.session.currentUser.collectAsStateWithLifecycle()

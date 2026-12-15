@@ -3,19 +3,12 @@ package com.zmr.rent.ui.login
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ColumnScope
-import androidx.compose.foundation.layout.consumeWindowInsets
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -33,19 +26,19 @@ import com.zmr.rent.data.repository.AccountError
 import com.zmr.rent.domain.IndianPhone
 import com.zmr.rent.ui.components.BigButton
 import com.zmr.rent.ui.components.ChoiceGrid
-import com.zmr.rent.ui.components.ZmrTopBar
+import com.zmr.rent.ui.components.FormScreen
 import com.zmr.rent.ui.labelRes
 
 /** Set up as upper management. Saving logs in, and the app moves on to the home screen by itself. */
 @Composable
 fun CeoSetupScreen(container: AppContainer, onBack: () -> Unit) {
-    val viewModel: CeoSetupViewModel = viewModel(factory = CeoSetupViewModel.factory(container))
+    val viewModel = viewModel { CeoSetupViewModel(container.authRepository) }
     val state by viewModel.state.collectAsStateWithLifecycle()
 
-    SetupScaffold(title = stringResource(R.string.setup_ceo_title), onBack = onBack) {
+    FormScreen(stringResource(R.string.setup_ceo_title), onBack) {
         if (viewModel.leaders.isEmpty()) {
             Text(stringResource(R.string.setup_no_leaders), style = MaterialTheme.typography.bodyLarge)
-            return@SetupScaffold
+            return@FormScreen
         }
         Text(stringResource(R.string.setup_ceo_intro), style = MaterialTheme.typography.bodyLarge)
         ChoiceGrid(
@@ -55,12 +48,13 @@ fun CeoSetupScreen(container: AppContainer, onBack: () -> Unit) {
             label = { it.contact.name },
             columns = 1,
         )
-        if (state.employeeCode == null) return@SetupScaffold
+        if (state.employeeCode == null) return@FormScreen
         PinField(
             value = state.pin,
             onValueChange = viewModel::onPinChange,
             labelRes = R.string.field_pin,
             errorRes = state.errors.messageFor(AccountError.PIN_FORMAT, AccountError.PIN_WRONG),
+            onDone = viewModel::save,
         )
         listOf(AccountError.CEO_EXISTS, AccountError.NAME_TAKEN, AccountError.CODE_TAKEN)
             .filter { it in state.errors }
@@ -79,10 +73,10 @@ fun CeoSetupScreen(container: AppContainer, onBack: () -> Unit) {
 /** Set up with an invite code: paste the message, check whose account it is, choose a PIN. */
 @Composable
 fun InviteSetupScreen(container: AppContainer, onBack: () -> Unit) {
-    val viewModel: InviteSetupViewModel = viewModel(factory = InviteSetupViewModel.factory(container))
+    val viewModel = viewModel { InviteSetupViewModel(container.authRepository, container.pendingInvite) }
     val state by viewModel.state.collectAsStateWithLifecycle()
 
-    SetupScaffold(title = stringResource(R.string.setup_invite_title), onBack = onBack) {
+    FormScreen(stringResource(R.string.setup_invite_title), onBack) {
         Text(stringResource(R.string.setup_invite_intro), style = MaterialTheme.typography.bodyLarge)
         val inviteError = AccountError.INVITE_INVALID in state.errors ||
             (state.inviteText.isNotBlank() && state.invite == null)
@@ -141,6 +135,7 @@ fun InviteSetupScreen(container: AppContainer, onBack: () -> Unit) {
                 errors = state.errors,
                 onPinChange = viewModel::onPinChange,
                 onConfirmPinChange = viewModel::onConfirmPinChange,
+                onDone = viewModel::save,
             )
             if (state.saveFailed) ErrorText(R.string.error_save_failed)
             BigButton(
@@ -155,29 +150,13 @@ fun InviteSetupScreen(container: AppContainer, onBack: () -> Unit) {
 }
 
 @Composable
-private fun SetupScaffold(title: String, onBack: () -> Unit, content: @Composable ColumnScope.() -> Unit) {
-    Scaffold(topBar = { ZmrTopBar(title = title, onBack = onBack) }) { innerPadding ->
-        Column(
-            verticalArrangement = Arrangement.spacedBy(12.dp),
-            modifier = Modifier
-                .padding(innerPadding)
-                .consumeWindowInsets(innerPadding)
-                .imePadding()
-                .fillMaxSize()
-                .verticalScroll(rememberScrollState())
-                .padding(16.dp),
-            content = content,
-        )
-    }
-}
-
-@Composable
 private fun PinFields(
     pin: String,
     confirmPin: String,
     errors: Set<AccountError>,
     onPinChange: (String) -> Unit,
     onConfirmPinChange: (String) -> Unit,
+    onDone: () -> Unit,
 ) {
     PinField(
         value = pin,
@@ -191,6 +170,7 @@ private fun PinFields(
         onValueChange = onConfirmPinChange,
         labelRes = R.string.field_pin_confirm,
         errorRes = errors.messageFor(AccountError.PIN_MISMATCH),
+        onDone = onDone,
     )
 }
 

@@ -1,24 +1,27 @@
-# ZMR Rent Tracker
+# ZMR Rent
 
-Android app for ZMR Mobility's workshop worker to record weekly vehicle rent and send the
-founder a clear daily report. Version 1 covers rent only; repairs and spare parts are out of scope.
+ZMR Mobility's Android app for renting out electric vehicles in India. Employees register
+customers and their vehicles, record deposits and weekly rent, and send Excel reports up the
+company: employee to manager, manager to upper management.
 
-The app is built for one setting: a workshop in India, a low-cost Android phone, a patchy
-network, and a worker who should never have to type more than a few words.
+This is **Version 1 (ZMR Rent Local)**: everything is stored on the phone and it works with no
+network. Version 2, which keeps the data on a server, is a separate project (see
+[Version 2](#version-2-the-server-app)).
 
-## Status
+**Taking over this project? Start with [HANDOVER.md](HANDOVER.md).**
 
-| # | Feature | State |
-|---|---------|-------|
-| 1 | Renter and vehicle details | **Done**: add, edit, one vehicle per renter, start date from a calendar, Active / On hold, searchable list |
-| 2 | Rent collection | Started: record rent payments from a renter's page; past due is calculated |
-| 3 | Initial rental amounts (deposit, advance) | **Done**: after adding a renter, collect ₹2,000 deposit + ₹1,400 advance by UPI QR code, bank transfer or cash; saved as two separate payments with the reference |
-| 4 | Daily summary for the founder | **Done as Excel reports**: employee report to manager, team report to CEO, company report; sent by WhatsApp or email |
-| 5 | Simple screens | Started: home screen, large type and buttons, no click sounds, English and draft Hindi |
-| 6 | Data and access (roles, backup, sync) | Started: Employee / Manager / CEO accounts set up by invite code, 4-digit PIN, guest mode. Backup and cloud sync not started |
+## What the app does
 
-The full plan and schedule are in the project's timeline document. Requirements, design
-decisions and open questions are in [docs/](docs/).
+| Area | What it does |
+|---|---|
+| Accounts | Upper management is built into the APK and sets up with a PIN. They invite managers, and managers invite employees, with a link sent by WhatsApp or email. Everyone logs in with their own 4-digit PIN. |
+| Register customer | Renter or lessee, phone, vehicle (number, RC, model, city), start and return date, weekly rent, pending amounts. Then six optional documents (photo, licence, ID and address proof, parent's ID and address proof). |
+| First payment | ₹2,000 deposit + ₹1,400 rent advance by ZMR's UPI QR code, bank transfer or cash. Saved as two payments with a reference number. |
+| Rent | Weekly rent payments from a customer's page. Past due is worked out from the start date. |
+| Renters and Inventory | A searchable list with what each renter owes, and every vehicle, rented or free, by city. |
+| Reports | Excel files sent by WhatsApp or email. Managers combine their employees' files and upper management combines the managers' files into one company report. Weekly status shows who has not sent one. |
+| Company settings | UPI ID, bank details, deposit and advance amounts, and the links sent in invites. Managers and upper management only. |
+| Languages | English, Hindi, Tamil and Kannada, switched under Other → Language. |
 
 ## Build and run
 
@@ -28,107 +31,115 @@ the JDK and the Android SDK.
 1. Open this folder in Android Studio and let Gradle sync.
 2. Pick a phone or emulator and press **Run**.
 
-From a terminal (set `JAVA_HOME` to a JDK 17 or newer first; Android Studio's bundled one works):
+From a terminal (set `JAVA_HOME` to a JDK 17 or newer; Android Studio's own `jbr` folder works):
 
 ```sh
-./gradlew assembleDebug        # build app/build/outputs/apk/debug/app-debug.apk
-./gradlew testDebugUnitTest    # run all unit tests (no phone needed)
+./gradlew assembleDebug        # app/build/outputs/apk/debug/app-debug.apk
+./gradlew testDebugUnitTest    # all unit tests, no phone needed
 ./gradlew lintDebug            # Android lint
 ./gradlew installDebug         # install on the connected phone or emulator
+./gradlew assembleRelease      # signed release APK (needs keystore.properties, see docs/release-v1.md)
 ```
 
 On Windows use `gradlew.bat` in place of `./gradlew`.
 
-To see the Hindi version, change the phone's language to Hindi, or on Android 13 and newer go to
-Settings > Apps > ZMR Rent > Language.
+Debug builds have **Continue as guest** on the first screen, to try the Employee, Manager and
+Upper management views without accounts. Release builds do not.
+
+Two files are kept out of git on purpose, so a fresh copy of the repo builds an app with no
+upper management accounts and cannot make a signed release:
+
+- `app/src/main/assets/upper_management.txt`, the upper management accounts ([docs/upper-management.md](docs/upper-management.md));
+- `keystore.properties` and the release key ([docs/release-v1.md](docs/release-v1.md)).
 
 ## How the code is organised
 
 ```
 app/src/main/java/com/zmr/rent/
-  ZmrApplication.kt, AppContainer.kt   app start-up and shared objects
-  MainActivity.kt                      the single activity; hosts all Compose screens
+  ZmrApplication.kt, AppContainer.kt   start-up, and the shared objects every screen uses
+  MainActivity.kt                      the single activity; also receives invite links
   data/
-    AppDatabase.kt                     Room database (the source of truth, on the phone)
-    entity/                            tables: Renter, Vehicle, User, TeamMember, Payment, Setting
+    AppDatabase.kt, Migrations.kt      Room database on the phone, and its upgrades
+    Triggers.kt                        database rule: payments can never be edited or deleted
+    entity/                            tables: Renter, Vehicle, Payment, User, TeamMember, Setting, documents
     dao/                               database queries
     repository/                        the only way screens read or change data
-    session/                           who is using the app
-  domain/                              plain Kotlin rules, no Android: money, phone and
-                                       vehicle numbers, invites, Excel reports (xlsx/, report/),
-                                       validation, search, India time
+    session/                           who is logged in
+  domain/                              plain Kotlin rules with no Android: money, phone and vehicle
+                                       numbers, PINs, invites, rent owed, validation, Excel (xlsx/, report/)
   ui/
-    ZmrApp.kt                          navigation between screens
-    login/  home/  renters/  addrenter/  inventory/  payment/  settings/  team/  reports/
-                                       one folder per screen
-    components/                        shared pieces: BigButton, ChoiceGrid, DateField, top bar
-    theme/                             colours and the large type scale
-  util/Sending.kt                      sending files and invites through WhatsApp and email
-app/src/main/res/
-  values/strings.xml                   every word shown to the user (English)
-  values-hi/strings.xml                Hindi (draft)
-app/src/test/                          unit tests, including Room tests run on the JVM
-app/schemas/                           the database schema for each version, kept in git
-docs/                                  requirements, decisions, open questions
-.github/                               CI workflow, issue and pull request templates
+    ZmrApp.kt                          every screen and how you move between them
+    login/ home/ addrenter/ renters/ payment/ inventory/ reports/ settings/ team/
+                                       one folder per area; a screen and its ViewModel sit together
+    components/                        shared pieces: FormScreen, BigButton, ChoiceGrid, DateField, top bar
+    theme/                             colours and the large type
+  util/                                sending through WhatsApp and email, app language
+app/src/main/res/values*/strings.xml   every word on screen: English, Hindi (hi), Tamil (ta), Kannada (kn)
+app/src/test/                          unit tests, including database tests that run without a phone
+app/schemas/                           the database layout for each version, kept in git
+invite-page/                           the web page invite links open, and the guide for new employees
+docs/                                  requirements, decisions, releases, plans
+.github/                               CI (lint, tests, debug build), issue and pull request templates
 ```
 
-Stack: Kotlin, Jetpack Compose with Material 3, Room, Navigation Compose, MVVM. Library
+Stack: Kotlin, Jetpack Compose with Material 3, Room, Navigation Compose, ViewModels. Library
 versions are in [gradle/libs.versions.toml](gradle/libs.versions.toml).
 
-## Screens
+## How accounts and reports work
 
-- **First screen:** Log in, or Continue as guest. A guest picks the Employee, Manager or Upper
-  management view (temporary, for testing).
-- **Main screen (everyone):** Register customer (renter or lessee, then six optional documents),
-  Renters (past due beside each name), Inventory (filtered by city), Send data, Other (⋯).
-- **Other:** Home, Language (English, Hindi, Tamil, Kannada) and My email for everyone. Managers also get
-  Weekly report status, Add employee login info and Send manager data; upper management also
-  gets Add manager login.
+There is no server. Each phone keeps its own data, and the company works through invite links
+and Excel files:
 
-## Accounts and reports
-
-There is no server. Each phone keeps its own data, and the company hierarchy works through
-invite codes and Excel files sent over WhatsApp or email:
-
-1. Upper management (listed in the APK, see [docs/upper-management.md](docs/upper-management.md))
-   taps **Set up as upper management** on their own phone, picks their name and types their PIN.
-2. The CEO taps **Add manager** (name, employee ID, mobile, email, city/area) and sends the
-   invite code. The manager taps **I have an invite code** on their own phone and picks a PIN.
-3. A manager adds employees the same way. Employees are placed in the manager's area.
-4. An employee taps **Send report**: the app builds an Excel file of the renters and payments
+1. Upper management installs the APK, taps **Log in → Set up as upper management**, picks their
+   name and types the PIN they were given.
+2. They open **Other → Add manager login**, fill in the manager's details and tap **Send by
+   WhatsApp**. The manager taps the link, installs the app and picks their own PIN
+   ([invite-page/README.md](invite-page/README.md)). Managers add employees the same way.
+3. An employee taps **Send data**: the app builds an Excel file of the customers and payments
    they entered and opens WhatsApp or email addressed to their manager.
-5. The manager opens **Team report**, adds the files employees sent, and sends one combined
-   Excel file to the CEO. The screen lists who has not sent a report.
-6. The CEO opens **Company report**, adds the managers' files, and gets one Excel file for the
-   whole company, with a subtotal per city or area.
-
-The app never shows the figures on screen; they are read in Excel, Google Sheets or WPS Office.
+4. The manager opens **Other → Send manager data**, adds their employees' files and sends one
+   combined file up. Upper management does the same with the managers' files.
 
 ## Rules this codebase follows
 
-These come from ZMR's requirements and from where the app is used. Details and reasons are in
-[docs/decisions.md](docs/decisions.md).
+Reasons are in [docs/decisions.md](docs/decisions.md).
 
 - **The phone's database is the source of truth.** Everything works with no network.
-- **Money is whole paise in a `Long`.** ₹1,400 is `140000`. No floats or doubles for money, ever.
-- **Amounts are shown the Indian way**: `₹1,00,000`, not `₹100,000`. Use `Money.format`.
+- **Money is whole paise in a `Long`.** ₹1,400 is `140000`. Never a float or double.
+- **Amounts are shown the Indian way**: `₹1,00,000`. Use `Money.format`.
 - **Phone numbers are 10-digit Indian mobiles**, stored without `+91`. Use `IndianPhone`.
-- **Dates and "today" use Indian Standard Time**, whatever the phone is set to. Use `IndiaTime`.
-- **Vehicle numbers are stored as capitals and digits only**, so one vehicle cannot be entered
-  twice with different spacing. Use `VehicleNumber.normalize`.
-- **One vehicle, one renter**, enforced by unique indexes in the database, not just by the screen.
-- **Records are never deleted.** A renter who leaves is put on hold.
-- **No hard-coded text in screens.** Every string goes in `strings.xml` and `values-hi/strings.xml`.
-- **Big and simple.** Body text at least 18 sp, buttons at least 64 dp tall, an icon with a word,
-  tap-to-choose instead of typing wherever possible.
-- **No real renter data in git.** Tests use made-up names and numbers.
+- **Dates and "today" use Indian Standard Time.** Use `IndiaTime`.
+- **Vehicle numbers are stored as capitals and digits only.** Use `VehicleNumber.normalize`.
+- **One vehicle, one renter**, enforced by the database, not just the screen.
+- **Nothing is deleted.** A renter who leaves is put on hold; a payment is never changed.
+- **No text written into screens.** Every word goes in all four `strings.xml` files.
+- **Big and simple.** Large type, tall buttons with an icon and a word, tap to choose instead of typing.
+- **No real customer or staff data in git.** Tests use made-up names and numbers.
 
-## Working on the project
+## Making a change
 
-- One GitHub issue per feature (F1 to F6), one branch per feature (`feature/f2-collection`), and
-  a pull request into `main` with screenshots.
+- Branch from `main`, open a pull request, and add screenshots for screen changes.
 - CI ([.github/workflows/android.yml](.github/workflows/android.yml)) runs lint, the unit tests
-  and a debug build on every pull request and uploads the APK.
-- When a database table changes: raise the version in `AppDatabase`, add a migration, and commit
-  the new file Room writes to `app/schemas/`.
+  and a debug build on every pull request.
+- When a table changes: raise the version in `AppDatabase`, add a migration in `Migrations.kt`,
+  and commit the new file Room writes to `app/schemas/`.
+- Releasing a new APK: [docs/release-v1.md](docs/release-v1.md).
+
+## Documents
+
+| Document | What it covers |
+|---|---|
+| [HANDOVER.md](HANDOVER.md) | Everything someone taking over needs: accounts, files, how to release, what is unfinished |
+| [docs/requirements.md](docs/requirements.md) | What ZMR asked for |
+| [docs/decisions.md](docs/decisions.md) | Why the app works the way it does |
+| [docs/open-questions.md](docs/open-questions.md) | Questions still waiting for ZMR |
+| [docs/release-v1.md](docs/release-v1.md) | Building, hosting and updating the APK |
+| [docs/upper-management.md](docs/upper-management.md) | Adding or changing upper management accounts |
+| [docs/two-versions-plan.md](docs/two-versions-plan.md) | The plan for Version 1 and Version 2 |
+| [docs/server-requirements.md](docs/server-requirements.md) | Where Version 2's server requirements are |
+
+## Version 2: the server app
+
+Version 2 (ZMR Rent Cloud) keeps the data on a Supabase server in India. Each city sees only its
+own customers, upper management sees every city, and phones still work offline and sync later.
+It lives in its own private repository, `ZMR-rent-cloud`.

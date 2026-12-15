@@ -2,11 +2,7 @@ package com.zmr.rent.ui.settings
 
 import android.database.sqlite.SQLiteException
 import androidx.lifecycle.ViewModel
-import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
-import androidx.lifecycle.viewmodel.initializer
-import androidx.lifecycle.viewmodel.viewModelFactory
-import com.zmr.rent.AppContainer
 import com.zmr.rent.data.repository.PaymentRepository
 import com.zmr.rent.data.repository.SaveSettingsResult
 import com.zmr.rent.domain.Money
@@ -30,6 +26,8 @@ data class PaymentSettingsFormState(
     val bankName: String = "",
     val deposit: String = "",
     val advance: String = "",
+    val appDownloadLink: String = "",
+    val invitePageLink: String = "",
     val errors: Set<PaymentSettingsError> = emptySet(),
     val isSaving: Boolean = false,
     val saveFailed: Boolean = false,
@@ -56,6 +54,8 @@ class PaymentSettingsViewModel(private val paymentRepository: PaymentRepository)
                     bankName = saved.bankName,
                     deposit = Money.toInputText(saved.depositPaise),
                     advance = Money.toInputText(saved.advancePaise),
+                    appDownloadLink = saved.appDownloadLink,
+                    invitePageLink = saved.invitePageLink,
                 )
             }
         }
@@ -99,6 +99,14 @@ class PaymentSettingsViewModel(private val paymentRepository: PaymentRepository)
         it.copy(advance = value.digitsOnly(), errors = it.errors - PaymentSettingsError.ADVANCE_INVALID)
     }
 
+    fun onAppDownloadLinkChange(value: String) = _state.update {
+        it.copy(appDownloadLink = value.trim().take(500), errors = it.errors - PaymentSettingsError.DOWNLOAD_LINK_INVALID)
+    }
+
+    fun onInvitePageLinkChange(value: String) = _state.update {
+        it.copy(invitePageLink = value.trim().take(500), errors = it.errors - PaymentSettingsError.INVITE_PAGE_INVALID)
+    }
+
     fun save() {
         val form = _state.value
         if (form.isSaving || form.isLoading) return
@@ -112,6 +120,8 @@ class PaymentSettingsViewModel(private val paymentRepository: PaymentRepository)
             // An empty or unreadable amount becomes -1, which the validator reports as missing.
             depositPaise = Money.parseRupees(form.deposit) ?: -1,
             advancePaise = Money.parseRupees(form.advance) ?: -1,
+            appDownloadLink = form.appDownloadLink,
+            invitePageLink = form.invitePageLink,
         )
         _state.update { it.copy(isSaving = true, saveFailed = false) }
         viewModelScope.launch {
@@ -131,10 +141,4 @@ class PaymentSettingsViewModel(private val paymentRepository: PaymentRepository)
     }
 
     private fun String.digitsOnly() = filter { it in '0'..'9' }.take(6)
-
-    companion object {
-        fun factory(container: AppContainer): ViewModelProvider.Factory = viewModelFactory {
-            initializer { PaymentSettingsViewModel(container.paymentRepository) }
-        }
-    }
 }

@@ -2,11 +2,7 @@ package com.zmr.rent.ui.login
 
 import android.database.sqlite.SQLiteException
 import androidx.lifecycle.ViewModel
-import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
-import androidx.lifecycle.viewmodel.initializer
-import androidx.lifecycle.viewmodel.viewModelFactory
-import com.zmr.rent.AppContainer
 import com.zmr.rent.data.repository.AccountError
 import com.zmr.rent.data.repository.AccountResult
 import com.zmr.rent.data.repository.AuthRepository
@@ -14,6 +10,7 @@ import com.zmr.rent.domain.Invite
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.getAndUpdate
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
@@ -58,12 +55,6 @@ class CeoSetupViewModel(private val authRepository: AuthRepository) : ViewModel(
             }
         }
     }
-
-    companion object {
-        fun factory(container: AppContainer): ViewModelProvider.Factory = viewModelFactory {
-            initializer { CeoSetupViewModel(container.authRepository) }
-        }
-    }
 }
 
 data class InviteSetupState(
@@ -78,10 +69,18 @@ data class InviteSetupState(
 )
 
 /** Set up this phone from an invite code sent by a manager or the CEO. */
-class InviteSetupViewModel(private val authRepository: AuthRepository) : ViewModel() {
+class InviteSetupViewModel(
+    private val authRepository: AuthRepository,
+    pendingInvite: MutableStateFlow<String?>,
+) : ViewModel() {
 
     private val _state = MutableStateFlow(InviteSetupState())
     val state: StateFlow<InviteSetupState> = _state.asStateFlow()
+
+    init {
+        // Opened from an invite link: the code is filled in already.
+        pendingInvite.getAndUpdate { null }?.let(::onInviteTextChange)
+    }
 
     fun onInviteTextChange(value: String) = _state.update {
         val text = value.take(MAX_INVITE_TEXT)
@@ -114,9 +113,5 @@ class InviteSetupViewModel(private val authRepository: AuthRepository) : ViewMod
 
     companion object {
         private const val MAX_INVITE_TEXT = 4_000
-
-        fun factory(container: AppContainer): ViewModelProvider.Factory = viewModelFactory {
-            initializer { InviteSetupViewModel(container.authRepository) }
-        }
     }
 }

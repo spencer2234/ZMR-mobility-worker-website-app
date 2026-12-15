@@ -1,14 +1,8 @@
 package com.zmr.rent.ui.reports
 
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
@@ -26,7 +20,7 @@ import com.zmr.rent.AppContainer
 import com.zmr.rent.R
 import com.zmr.rent.data.entity.TeamMember
 import com.zmr.rent.ui.components.BigOutlinedButton
-import com.zmr.rent.ui.components.ZmrTopBar
+import com.zmr.rent.ui.components.FormScreen
 import com.zmr.rent.ui.theme.TileToday
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
@@ -46,38 +40,29 @@ fun WeeklyStatusScreen(container: AppContainer, onBack: () -> Unit) {
     val submitted by remember(weekStartDay) { reports.observeSubmitted(weekStart) }.collectAsState(emptyList())
     val (done, pending) = team.partition { it.employeeCode in submitted }
 
-    Scaffold(topBar = { ZmrTopBar(stringResource(R.string.action_weekly_status), onBack) }) { innerPadding ->
-        Column(
-            verticalArrangement = Arrangement.spacedBy(12.dp),
-            modifier = Modifier
-                .padding(innerPadding)
-                .fillMaxSize()
-                .verticalScroll(rememberScrollState())
-                .padding(16.dp),
-        ) {
-            Text(
-                stringResource(R.string.week_range, weekStart.format(WEEK_DATE), weekStart.plusDays(6).format(WEEK_DATE)),
-                style = MaterialTheme.typography.titleMedium,
+    FormScreen(stringResource(R.string.action_weekly_status), onBack) {
+        Text(
+            stringResource(R.string.week_range, weekStart.format(WEEK_DATE), weekStart.plusDays(6).format(WEEK_DATE)),
+            style = MaterialTheme.typography.titleMedium,
+        )
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            BigOutlinedButton(
+                label = stringResource(R.string.action_previous_week),
+                icon = painterResource(R.drawable.ic_arrow_back),
+                onClick = { weekStartDay -= 7 },
+                modifier = Modifier.weight(1f),
             )
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            if (weekStart < reports.currentWeekStart()) {
                 BigOutlinedButton(
-                    label = stringResource(R.string.action_previous_week),
-                    icon = painterResource(R.drawable.ic_arrow_back),
-                    onClick = { weekStartDay -= 7 },
+                    label = stringResource(R.string.action_next_week),
+                    icon = painterResource(R.drawable.ic_today),
+                    onClick = { weekStartDay += 7 },
                     modifier = Modifier.weight(1f),
                 )
-                if (weekStart < reports.currentWeekStart()) {
-                    BigOutlinedButton(
-                        label = stringResource(R.string.action_next_week),
-                        icon = painterResource(R.drawable.ic_today),
-                        onClick = { weekStartDay += 7 },
-                        modifier = Modifier.weight(1f),
-                    )
-                }
             }
-            PeopleList(R.string.week_submitted, done, TileToday)
-            PeopleList(R.string.week_pending, pending, MaterialTheme.colorScheme.error)
         }
+        PeopleList(R.string.week_submitted, done, TileToday)
+        PeopleList(R.string.week_pending, pending, MaterialTheme.colorScheme.error)
     }
 }
 

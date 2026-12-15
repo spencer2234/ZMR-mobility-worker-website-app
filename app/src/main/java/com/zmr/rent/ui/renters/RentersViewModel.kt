@@ -5,11 +5,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.lifecycle.ViewModel
-import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
-import androidx.lifecycle.viewmodel.initializer
-import androidx.lifecycle.viewmodel.viewModelFactory
-import com.zmr.rent.AppContainer
 import com.zmr.rent.data.entity.RenterStatus
 import com.zmr.rent.data.entity.RenterWithVehicle
 import com.zmr.rent.data.repository.PaymentRepository
@@ -60,11 +56,5 @@ class RentersViewModel(repository: RenterRepository, paymentRepository: PaymentR
 
     fun onQueryChange(value: String) {
         query = value
-    }
-
-    companion object {
-        fun factory(container: AppContainer): ViewModelProvider.Factory = viewModelFactory {
-            initializer { RentersViewModel(container.renterRepository, container.paymentRepository, container.clock) }
-        }
     }
 }

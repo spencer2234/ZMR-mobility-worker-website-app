@@ -1,11 +1,7 @@
 package com.zmr.rent.ui.login
 
 import androidx.lifecycle.ViewModel
-import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
-import androidx.lifecycle.viewmodel.initializer
-import androidx.lifecycle.viewmodel.viewModelFactory
-import com.zmr.rent.AppContainer
 import com.zmr.rent.data.entity.UserSummary
 import com.zmr.rent.data.repository.AuthRepository
 import com.zmr.rent.data.repository.LoginResult
@@ -55,7 +51,8 @@ class LoginViewModel(private val authRepository: AuthRepository) : ViewModel() {
     fun logIn() {
         val form = _form.value
         if (form.isChecking) return
-        val userId = form.selectedUserId
+        // With one account on the phone, nobody has to tap their name first.
+        val userId = form.selectedUserId ?: users.value?.singleOrNull()?.id
         when {
             userId == null -> _form.update { it.copy(error = LoginError.CHOOSE_USER) }
             !Pin.isValid(form.pin) -> _form.update { it.copy(error = LoginError.PIN_FORMAT) }
@@ -73,12 +70,6 @@ class LoginViewModel(private val authRepository: AuthRepository) : ViewModel() {
                     }
                 }
             }
-        }
-    }
-
-    companion object {
-        fun factory(container: AppContainer): ViewModelProvider.Factory = viewModelFactory {
-            initializer { LoginViewModel(container.authRepository) }
         }
     }
 }

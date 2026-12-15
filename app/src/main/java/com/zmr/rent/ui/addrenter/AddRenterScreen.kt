@@ -21,7 +21,15 @@ fun AddRenterScreen(
     RenterFormScreen(
         title = stringResource(R.string.add_renter_title),
         saveLabel = stringResource(R.string.action_save_renter),
-        viewModel = viewModel(factory = RenterFormViewModel.factory(container, renterId = null)),
+        viewModel = viewModel {
+            RenterFormViewModel(
+                null,
+                container.renterRepository,
+                container.paymentRepository,
+                container.cityRepository,
+                container.clock,
+            )
+        },
         onBack = onBack,
         onSaved = onSaved,
     )

@@ -6,6 +6,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.platform.SoundEffectOnInteraction
 import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.navigation.NavBackStackEntry
 import androidx.navigation.NavHostController
 import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
@@ -13,6 +14,7 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import com.zmr.rent.AppContainer
+import com.zmr.rent.BuildConfig
 import com.zmr.rent.R
 import com.zmr.rent.data.entity.UserRole
 import com.zmr.rent.ui.addrenter.AddRenterScreen
@@ -107,6 +109,14 @@ private fun AppNavigation(container: AppContainer) {
         }
     }
 
+    // Opened from an invite link: go to the invite setup screen, which takes the code. Someone
+    // already logged in on this phone does not need an invite, so the link is dropped.
+    val pendingInvite by container.pendingInvite.collectAsStateWithLifecycle()
+    LaunchedEffect(pendingInvite) {
+        if (pendingInvite == null) return@LaunchedEffect
+        if (user == null) navController.navigate(Routes.SETUP_INVITE) else container.pendingInvite.value = null
+    }
+
     // Ignore Back when there is nowhere to go back to (for example a fast double tap).
     val goBack: () -> Unit = {
         if (navController.previousBackStackEntry != null) navController.popBackStack()
@@ -116,7 +126,11 @@ private fun AppNavigation(container: AppContainer) {
 
     NavHost(navController = navController, startDestination = Routes.WELCOME) {
         composable(Routes.WELCOME) {
-            WelcomeScreen(onLogIn = { go(Routes.LOGIN) }, onGuest = container.authRepository::continueAsGuest)
+            // Guest mode is for testing only, so it is left out of release builds.
+            WelcomeScreen(
+                onLogIn = { go(Routes.LOGIN) },
+                onGuest = container.authRepository::continueAsGuest.takeIf { BuildConfig.DEBUG },
+            )
         }
         composable(Routes.LOGIN) {
             LoginScreen(
@@ -185,7 +199,7 @@ private fun AppNavigation(container: AppContainer) {
         composable(Routes.SEND_DATA) { ReportScreen(container = container, combine = false, onBack = goBack) }
 
         composable(Routes.EDIT_RENTER, arguments = renterIdArgument) { entry ->
-            val renterId = requireNotNull(entry.arguments).getLong(Routes.ARG_RENTER_ID)
+            val renterId = entry.renterId()
             EditRenterScreen(
                 container = container,
                 renterId = renterId,
@@ -199,7 +213,7 @@ private fun AppNavigation(container: AppContainer) {
         composable(Routes.FIRST_PAYMENT, arguments = renterIdArgument) { entry ->
             InitialPaymentScreen(
                 container = container,
-                renterId = requireNotNull(entry.arguments).getLong(Routes.ARG_RENTER_ID),
+                renterId = entry.renterId(),
                 onDone = goBack,
             )
         }
@@ -207,17 +221,17 @@ private fun AppNavigation(container: AppContainer) {
         composable(Routes.RENT_PAYMENT, arguments = renterIdArgument) { entry ->
             InitialPaymentScreen(
                 container = container,
-                renterId = requireNotNull(entry.arguments).getLong(Routes.ARG_RENTER_ID),
+                renterId = entry.renterId(),
                 onDone = goBack,
                 forRent = true,
             )
         }
         composable(Routes.DOCUMENTS, arguments = renterIdArgument) { entry ->
-            val renterId = requireNotNull(entry.arguments).getLong(Routes.ARG_RENTER_ID)
+            val renterId = entry.renterId()
             DocumentsScreen(container, renterId, onBack = goBack, onContinue = goBack)
         }
         composable(Routes.NEW_RENTER_DOCUMENTS, arguments = renterIdArgument) { entry ->
-            val renterId = requireNotNull(entry.arguments).getLong(Routes.ARG_RENTER_ID)
+            val renterId = entry.renterId()
             val toFirstPayment = {
                 navController.navigate(Routes.firstPayment(renterId)) {
                     popUpTo(Routes.NEW_RENTER_DOCUMENTS) { inclusive = true }
@@ -252,6 +266,8 @@ private fun AppNavigation(container: AppContainer) {
 private fun OnlyIf(allowed: Boolean, goBack: () -> Unit, content: @Composable () -> Unit) {
     if (allowed) content() else LaunchedEffect(Unit) { goBack() }
 }
+
+private fun NavBackStackEntry.renterId(): Long = requireNotNull(arguments).getLong(Routes.ARG_RENTER_ID)
 
 private fun NavHostController.navigateClearingHistory(route: String) {
     navigate(route) {

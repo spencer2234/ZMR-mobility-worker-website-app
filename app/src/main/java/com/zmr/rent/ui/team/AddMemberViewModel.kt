@@ -2,11 +2,7 @@ package com.zmr.rent.ui.team
 
 import android.database.sqlite.SQLiteException
 import androidx.lifecycle.ViewModel
-import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
-import androidx.lifecycle.viewmodel.initializer
-import androidx.lifecycle.viewmodel.viewModelFactory
-import com.zmr.rent.AppContainer
 import com.zmr.rent.data.entity.UserRole
 import com.zmr.rent.data.repository.AccountError
 import com.zmr.rent.data.repository.AuthRepository
@@ -76,12 +72,6 @@ class AddMemberViewModel(
                     null -> it.copy(isSaving = false, saveFailed = true)
                 }
             }
-        }
-    }
-
-    companion object {
-        fun factory(container: AppContainer, role: UserRole): ViewModelProvider.Factory = viewModelFactory {
-            initializer { AddMemberViewModel(role, container.session, container.authRepository, container.paymentRepository) }
         }
     }
 }

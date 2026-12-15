@@ -18,7 +18,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
@@ -54,6 +53,7 @@ import com.zmr.rent.ui.components.BigButton
 import com.zmr.rent.ui.components.BigOutlinedButton
 import com.zmr.rent.ui.components.ChoiceGrid
 import com.zmr.rent.ui.components.FormTextField
+import com.zmr.rent.ui.components.Loading
 import com.zmr.rent.ui.components.ZmrTopBar
 import com.zmr.rent.ui.labelRes
 import java.time.Instant
@@ -66,7 +66,9 @@ import java.time.format.DateTimeFormatter
 @Composable
 fun InitialPaymentScreen(container: AppContainer, renterId: Long, onDone: () -> Unit, forRent: Boolean = false) {
     val viewModel: InitialPaymentViewModel =
-        viewModel(factory = InitialPaymentViewModel.factory(container, renterId, forRent))
+        viewModel {
+            InitialPaymentViewModel(renterId, forRent, container.renterRepository, container.paymentRepository)
+        }
     val state by viewModel.state.collectAsStateWithLifecycle()
     val context = LocalContext.current
 
@@ -88,9 +90,7 @@ fun InitialPaymentScreen(container: AppContainer, renterId: Long, onDone: () -> 
 
         val renter = state.renter
         when {
-            state.isLoading -> Box(contentModifier, contentAlignment = Alignment.Center) {
-                CircularProgressIndicator()
-            }
+            state.isLoading -> Loading(contentModifier)
 
             renter == null -> Box(contentModifier.padding(24.dp), contentAlignment = Alignment.Center) {
                 Text(stringResource(R.string.renter_not_found), style = MaterialTheme.typography.bodyLarge)

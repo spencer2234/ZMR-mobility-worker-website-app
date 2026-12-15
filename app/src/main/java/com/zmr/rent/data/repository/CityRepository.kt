@@ -4,6 +4,7 @@ import com.zmr.rent.data.dao.RenterDao
 import com.zmr.rent.data.dao.SettingsDao
 import com.zmr.rent.data.entity.Setting
 import com.zmr.rent.data.entity.Vehicle
+import com.zmr.rent.domain.collapseSpaces
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
@@ -19,7 +20,7 @@ class CityRepository(private val settingsDao: SettingsDao, private val renterDao
         }
 
     suspend fun addCity(name: String) {
-        val city = name.trim().replace(Regex("\\s+"), " ")
+        val city = name.collapseSpaces()
         if (city.isEmpty()) return
         val saved = savedCities(settingsDao.observeAll().first())
         settingsDao.upsertAll(listOf(Setting(KEY, (saved + city).joinToString("\n"))))

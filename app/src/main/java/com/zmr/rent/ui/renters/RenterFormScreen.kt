@@ -13,7 +13,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
@@ -45,6 +44,7 @@ import com.zmr.rent.ui.components.BigOutlinedButton
 import com.zmr.rent.ui.components.ChoiceGrid
 import com.zmr.rent.ui.components.DateField
 import com.zmr.rent.ui.components.FormTextField
+import com.zmr.rent.ui.components.Loading
 import com.zmr.rent.ui.components.PickerField
 import com.zmr.rent.ui.components.ZmrTopBar
 import com.zmr.rent.ui.labelRes
@@ -81,9 +81,7 @@ fun RenterFormScreen(
             .fillMaxSize()
 
         when {
-            state.isLoading -> Box(contentModifier, contentAlignment = Alignment.Center) {
-                CircularProgressIndicator()
-            }
+            state.isLoading -> Loading(contentModifier)
 
             state.notFound -> Box(contentModifier.padding(24.dp), contentAlignment = Alignment.Center) {
                 Text(

@@ -20,7 +20,15 @@ fun EditRenterScreen(
     RenterFormScreen(
         title = stringResource(R.string.edit_renter_title),
         saveLabel = stringResource(R.string.action_save_changes),
-        viewModel = viewModel(factory = RenterFormViewModel.factory(container, renterId)),
+        viewModel = viewModel {
+            RenterFormViewModel(
+                renterId,
+                container.renterRepository,
+                container.paymentRepository,
+                container.cityRepository,
+                container.clock,
+            )
+        },
         onBack = onBack,
         onSaved = { onSaved() },
         onFirstPaymentClick = onFirstPaymentClick,

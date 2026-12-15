@@ -6,14 +6,10 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -27,12 +23,9 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.ViewModel
-import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.compose.viewModel
-import androidx.lifecycle.viewmodel.initializer
-import androidx.lifecycle.viewmodel.viewModelFactory
 import com.zmr.rent.AppContainer
 import com.zmr.rent.R
 import com.zmr.rent.data.entity.RenterDocument
@@ -41,8 +34,8 @@ import com.zmr.rent.domain.DocumentSlot
 import com.zmr.rent.domain.DocumentType
 import com.zmr.rent.ui.components.BigButton
 import com.zmr.rent.ui.components.BigOutlinedButton
+import com.zmr.rent.ui.components.FormScreen
 import com.zmr.rent.ui.components.PickerField
-import com.zmr.rent.ui.components.ZmrTopBar
 import com.zmr.rent.ui.labelRes
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.map
@@ -63,18 +56,12 @@ class DocumentsViewModel(private val renterId: Long, private val repository: Doc
         val type = chosenTypes[slot] ?: documents.value[slot]?.type ?: slot.choices.firstOrNull()
         attachFailed = !repository.attach(renterId, slot, type, uri)
     }
-
-    companion object {
-        fun factory(container: AppContainer, renterId: Long): ViewModelProvider.Factory = viewModelFactory {
-            initializer { DocumentsViewModel(renterId, container.documentRepository) }
-        }
-    }
 }
 
 /** The six optional customer documents. Each can be an image or a PDF. */
 @Composable
 fun DocumentsScreen(container: AppContainer, renterId: Long, onBack: () -> Unit, onContinue: () -> Unit) {
-    val viewModel: DocumentsViewModel = viewModel(factory = DocumentsViewModel.factory(container, renterId))
+    val viewModel = viewModel { DocumentsViewModel(renterId, container.documentRepository) }
     val documents by viewModel.documents.collectAsStateWithLifecycle()
     var attachingSlot by rememberSaveable { mutableStateOf<DocumentSlot?>(null) }
     val pickFile = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
@@ -82,33 +69,24 @@ fun DocumentsScreen(container: AppContainer, renterId: Long, onBack: () -> Unit,
         if (uri != null && slot != null) viewModel.attach(slot, uri)
     }
 
-    Scaffold(topBar = { ZmrTopBar(stringResource(R.string.documents_title), onBack) }) { innerPadding ->
-        Column(
-            verticalArrangement = Arrangement.spacedBy(12.dp),
-            modifier = Modifier
-                .padding(innerPadding)
-                .fillMaxSize()
-                .verticalScroll(rememberScrollState())
-                .padding(16.dp),
-        ) {
-            Text(stringResource(R.string.documents_intro), style = MaterialTheme.typography.bodyLarge)
-            if (viewModel.attachFailed) {
-                Text(
-                    stringResource(R.string.error_document_failed),
-                    style = MaterialTheme.typography.bodyLarge,
-                    color = MaterialTheme.colorScheme.error,
-                )
-            }
-            DocumentSlot.entries.forEach { slot ->
-                val saved = documents[slot]
-                val type = viewModel.chosenTypes[slot] ?: saved?.type ?: slot.choices.firstOrNull()
-                DocumentCard(slot, type, saved, onTypeChange = { viewModel.chosenTypes[slot] = it }) {
-                    attachingSlot = slot
-                    pickFile.launch(arrayOf("image/*", "application/pdf"))
-                }
-            }
-            BigButton(stringResource(R.string.action_continue), painterResource(R.drawable.ic_check), onContinue)
+    FormScreen(stringResource(R.string.documents_title), onBack) {
+        Text(stringResource(R.string.documents_intro), style = MaterialTheme.typography.bodyLarge)
+        if (viewModel.attachFailed) {
+            Text(
+                stringResource(R.string.error_document_failed),
+                style = MaterialTheme.typography.bodyLarge,
+                color = MaterialTheme.colorScheme.error,
+            )
         }
+        DocumentSlot.entries.forEach { slot ->
+            val saved = documents[slot]
+            val type = viewModel.chosenTypes[slot] ?: saved?.type ?: slot.choices.firstOrNull()
+            DocumentCard(slot, type, saved, onTypeChange = { viewModel.chosenTypes[slot] = it }) {
+                attachingSlot = slot
+                pickFile.launch(arrayOf("image/*", "application/pdf"))
+            }
+        }
+        BigButton(stringResource(R.string.action_continue), painterResource(R.drawable.ic_check), onContinue)
     }
 }
 

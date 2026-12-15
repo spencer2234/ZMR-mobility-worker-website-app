@@ -19,14 +19,15 @@ import com.zmr.rent.domain.Leader
 import com.zmr.rent.domain.PaymentSettings
 import com.zmr.rent.domain.PaymentSettingsValidator
 import com.zmr.rent.domain.Pin
+import com.zmr.rent.domain.collapseSpaces
 import com.zmr.rent.domain.hexToBytes
 import com.zmr.rent.domain.toHex
+import java.time.Clock
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withContext
-import java.time.Clock
 
 enum class AccountError {
     NAME_REQUIRED,
@@ -132,7 +133,9 @@ class AuthRepository(
         val person = clean(
             PersonDetails(invite.member.name, invite.member.employeeCode, invite.member.phone, invite.member.email, invite.area),
         )
-        val errors = pinErrors(pin, confirmPin) + takenErrors(person)
+        // A new invite for an account already on this phone resets its PIN; records stay.
+        val existing = userDao.findByCode(person.employeeCode)
+        val errors = pinErrors(pin, confirmPin) + if (existing == null) takenErrors(person) else emptySet()
         if (errors.isNotEmpty()) return AccountResult.Invalid(errors)
 
         // The phone takes the payment details of the person who sent the invite, so this
@@ -140,7 +143,7 @@ class AuthRepository(
         val payment = PaymentSettingsValidator.clean(invite.payment)
         if (PaymentSettingsValidator.validate(payment).isEmpty()) settingsDao.upsertAll(payment.toSettings())
 
-        return createAndSignIn(person, invite.role, invite.reportsTo, pin)
+        return createAndSignIn(person, invite.role, invite.reportsTo, pin, existing)
     }
 
     /**
@@ -153,9 +156,10 @@ class AuthRepository(
         // A manager's employees work in the manager's area; upper management types the area.
         val person = clean(if (me.area.isNotEmpty() && role == UserRole.EMPLOYEE) details.copy(area = me.area) else details)
         val errors = personErrors(person, needsArea = true).toMutableSet()
-        if (person.employeeCode.isNotEmpty() &&
-            (userDao.countTeamMembersWithCode(person.employeeCode) > 0 || person.employeeCode == me.employeeCode)
-        ) {
+        // The same person (same ID and name) can be sent a new invite: a lost invite, a new phone or
+        // a forgotten PIN. A different person with an ID already used is refused.
+        val existing = userDao.findTeamMember(person.employeeCode)
+        if (person.employeeCode == me.employeeCode || (existing != null && !existing.name.equals(person.name, ignoreCase = true))) {
             errors += AccountError.CODE_TAKEN
         }
         if (errors.isNotEmpty()) return InviteResult.Invalid(errors)
@@ -198,7 +202,13 @@ class AuthRepository(
 
     fun logOut() = session.signOut()
 
-    private suspend fun createAndSignIn(person: PersonDetails, role: UserRole, reportsTo: Contact?, pin: String): AccountResult {
+    private suspend fun createAndSignIn(
+        person: PersonDetails,
+        role: UserRole,
+        reportsTo: Contact?,
+        pin: String,
+        existing: User? = null,
+    ): AccountResult {
         val salt = Pin.newSalt()
         val hash = withContext(hashDispatcher) { Pin.hash(pin, salt) }
         val user = User(
@@ -217,7 +227,13 @@ class AuthRepository(
             reportsToEmail = reportsTo?.email.orEmpty(),
         )
         val id = try {
-            userDao.insert(user)
+            if (existing != null) {
+                // Keeps the name records are stamped with, so the person's history stays theirs.
+                userDao.update(user.copy(id = existing.id, name = existing.name, createdAt = existing.createdAt))
+                existing.id
+            } else {
+                userDao.insert(user)
+            }
         } catch (e: SQLiteConstraintException) {
             return AccountResult.Invalid(setOf(AccountError.CODE_TAKEN))
         }
@@ -227,11 +243,11 @@ class AuthRepository(
     }
 
     private fun clean(details: PersonDetails) = details.copy(
-        name = details.name.trim().replace(WHITESPACE, " "),
+        name = details.name.collapseSpaces(),
         employeeCode = EmployeeCode.normalize(details.employeeCode),
         phone = IndianPhone.normalize(details.phone),
         email = Email.normalize(details.email),
-        area = details.area.trim().replace(WHITESPACE, " "),
+        area = details.area.collapseSpaces(),
     )
 
     private fun personErrors(person: PersonDetails, needsArea: Boolean) = buildSet {
@@ -255,7 +271,7 @@ class AuthRepository(
     /** Names and employee IDs must be unique among the accounts on this phone. */
     private suspend fun takenErrors(person: PersonDetails) = buildSet {
         if (person.name.isNotEmpty() && userDao.countWithName(person.name) > 0) add(AccountError.NAME_TAKEN)
-        if (person.employeeCode.isNotEmpty() && userDao.countWithCode(person.employeeCode) > 0) add(AccountError.CODE_TAKEN)
+        if (person.employeeCode.isNotEmpty() && userDao.findByCode(person.employeeCode) != null) add(AccountError.CODE_TAKEN)
     }
 
     private fun User.toCurrentUser() = CurrentUser(
@@ -272,6 +288,5 @@ class AuthRepository(
 
     companion object {
         const val MAX_NAME_LENGTH = 40
-        private val WHITESPACE = Regex("\\s+")
     }
 }
