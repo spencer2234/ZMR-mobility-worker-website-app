@@ -131,6 +131,8 @@ Reasons are in [docs/decisions.md](docs/decisions.md).
 |---|---|
 | [HANDOVER.md](HANDOVER.md) | Everything someone taking over needs: accounts, files, how to release, what is unfinished |
 | [docs/requirements.md](docs/requirements.md) | What ZMR asked for |
+| [docs/architecture.md](docs/architecture.md) | Parts, diagram, phone database, troubleshooting |
+| [docs/business-rules.md](docs/business-rules.md) | Rent, dues, deposits and payments |
 | [docs/decisions.md](docs/decisions.md) | Why the app works the way it does |
 | [docs/open-questions.md](docs/open-questions.md) | Questions still waiting for ZMR |
 | [docs/release-v1.md](docs/release-v1.md) | Building, hosting and updating the APK |
