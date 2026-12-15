@@ -2,7 +2,6 @@ package com.zmr.rent.ui.renters
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -17,7 +16,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -42,6 +40,7 @@ import com.zmr.rent.data.entity.RenterWithVehicle
 import com.zmr.rent.domain.IndianPhone
 import com.zmr.rent.domain.Money
 import com.zmr.rent.ui.components.BigButton
+import com.zmr.rent.ui.components.Loading
 import com.zmr.rent.ui.components.ZmrTopBar
 import com.zmr.rent.ui.labelRes
 import com.zmr.rent.ui.shortLabelRes
@@ -60,7 +59,9 @@ fun RentersScreen(
     onRenterClick: (Long) -> Unit,
     onAddRenterClick: () -> Unit,
 ) {
-    val viewModel: RentersViewModel = viewModel(factory = RentersViewModel.factory(container))
+    val viewModel = viewModel {
+        RentersViewModel(container.renterRepository, container.paymentRepository, container.clock)
+    }
     val state by viewModel.state.collectAsStateWithLifecycle()
 
     Scaffold(
@@ -73,9 +74,7 @@ fun RentersScreen(
             .fillMaxSize()
 
         when {
-            state.isLoading -> Box(contentModifier, contentAlignment = Alignment.Center) {
-                CircularProgressIndicator()
-            }
+            state.isLoading -> Loading(contentModifier)
 
             !state.hasAnyRenters -> NoRentersYet(onAddRenterClick, contentModifier)
 

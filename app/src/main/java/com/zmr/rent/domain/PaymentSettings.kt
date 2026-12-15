@@ -3,8 +3,8 @@ package com.zmr.rent.domain
 import com.zmr.rent.data.entity.Setting
 
 /**
- * Where renters send money, and how much a new rental pays up front. Set by the founder on the
- * Payment details screen. Empty text means "not set up yet".
+ * Where renters send money, how much a new rental pays up front, and the links sent in invites.
+ * Set by managers and upper management on the Company settings screen. Empty text means "not set up yet".
  */
 data class PaymentSettings(
     /** ZMR's UPI ID (VPA), for example "zmrmobility@okaxis". */
@@ -101,11 +101,11 @@ object PaymentSettingsValidator {
     /** Trims and canonicalises typed values. Run before [validate] and before saving. */
     fun clean(settings: PaymentSettings): PaymentSettings = settings.copy(
         upiId = settings.upiId.trim().lowercase(),
-        payeeName = settings.payeeName.trim().replace(WHITESPACE, " "),
-        bankAccountName = settings.bankAccountName.trim().replace(WHITESPACE, " "),
+        payeeName = settings.payeeName.collapseSpaces(),
+        bankAccountName = settings.bankAccountName.collapseSpaces(),
         bankAccountNumber = settings.bankAccountNumber.filter { it in '0'..'9' },
         bankIfsc = settings.bankIfsc.trim().uppercase().filter { it in 'A'..'Z' || it in '0'..'9' },
-        bankName = settings.bankName.trim().replace(WHITESPACE, " "),
+        bankName = settings.bankName.collapseSpaces(),
         appDownloadLink = settings.appDownloadLink.trim(),
         invitePageLink = settings.invitePageLink.trim(),
     )
@@ -135,8 +135,6 @@ object PaymentSettingsValidator {
     /** Links must be complete web addresses, because they are sent to people to tap. */
     private fun isLinkOrEmpty(link: String) =
         link.isEmpty() || (link.startsWith("https://") && link.length > 12 && link.none { it.isWhitespace() })
-
-    private val WHITESPACE = Regex("\\s+")
 }
 
 /** Indian bank account details. */

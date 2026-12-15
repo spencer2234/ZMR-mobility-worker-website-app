@@ -2,11 +2,7 @@ package com.zmr.rent.ui.login
 
 import android.database.sqlite.SQLiteException
 import androidx.lifecycle.ViewModel
-import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
-import androidx.lifecycle.viewmodel.initializer
-import androidx.lifecycle.viewmodel.viewModelFactory
-import com.zmr.rent.AppContainer
 import com.zmr.rent.data.repository.AccountError
 import com.zmr.rent.data.repository.AccountResult
 import com.zmr.rent.data.repository.AuthRepository
@@ -57,12 +53,6 @@ class CeoSetupViewModel(private val authRepository: AuthRepository) : ViewModel(
                     null -> it.copy(isSaving = false, saveFailed = true)
                 }
             }
-        }
-    }
-
-    companion object {
-        fun factory(container: AppContainer): ViewModelProvider.Factory = viewModelFactory {
-            initializer { CeoSetupViewModel(container.authRepository) }
         }
     }
 }
@@ -123,9 +113,5 @@ class InviteSetupViewModel(
 
     companion object {
         private const val MAX_INVITE_TEXT = 4_000
-
-        fun factory(container: AppContainer): ViewModelProvider.Factory = viewModelFactory {
-            initializer { InviteSetupViewModel(container.authRepository, container.pendingInvite) }
-        }
     }
 }

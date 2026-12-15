@@ -225,7 +225,7 @@
     <string name="payment_recorded_detail">Reference %1$s · entered by %2$s, %3$s</string>
 
     <!-- Payment details (founder settings) -->
-    <string name="action_settings">Payment details</string>
+    <string name="action_settings">Company settings</string>
     <string name="settings_title">Company settings</string>
     <string name="settings_intro">Where renters send money, the first payment amounts, and the links sent in invites.</string>
     <string name="settings_upi_section">UPI</string>

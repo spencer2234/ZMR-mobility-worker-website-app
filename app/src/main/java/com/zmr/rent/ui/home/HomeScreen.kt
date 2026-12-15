@@ -3,14 +3,7 @@ package com.zmr.rent.ui.home
 import android.app.Activity
 import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ColumnScope
-import androidx.compose.foundation.layout.RowScope
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -27,6 +20,7 @@ import com.zmr.rent.R
 import com.zmr.rent.ui.components.BigButton
 import com.zmr.rent.ui.components.BigOutlinedButton
 import com.zmr.rent.ui.components.ChoiceGrid
+import com.zmr.rent.ui.components.FormScreen
 import com.zmr.rent.ui.components.ZmrTopBar
 import com.zmr.rent.ui.theme.TileAddRenter
 import com.zmr.rent.ui.theme.TileRenters
@@ -48,8 +42,10 @@ fun HomeScreen(
     onSendData: () -> Unit,
     onOther: () -> Unit,
 ) {
-    MenuScaffold(
+    FormScreen(
         title = stringResource(R.string.app_name),
+        onBack = null,
+        spacing = 16.dp,
         actions = {
             if (onSettingsClick != null) {
                 TopBarIcon(R.drawable.ic_settings, R.string.action_settings, onSettingsClick)
@@ -81,7 +77,7 @@ fun OtherScreen(
     onLanguage: () -> Unit,
     onMyEmail: (() -> Unit)?,
 ) {
-    MenuScaffold(title = stringResource(R.string.main_other)) {
+    FormScreen(stringResource(R.string.main_other), onBack = null, spacing = 16.dp) {
         BigButton(stringResource(R.string.action_home), painterResource(R.drawable.ic_arrow_back), onHome)
         BigOutlinedButton(stringResource(R.string.settings_language), painterResource(R.drawable.ic_settings), onLanguage)
         onMyEmail?.let { BigOutlinedButton(stringResource(R.string.settings_my_email), painterResource(R.drawable.ic_person_add), it) }
@@ -107,25 +103,6 @@ fun LanguageScreen(onBack: () -> Unit) {
             label = { it.second },
             columns = 2,
             modifier = Modifier.padding(innerPadding).padding(16.dp),
-        )
-    }
-}
-
-@Composable
-private fun MenuScaffold(
-    title: String,
-    actions: @Composable RowScope.() -> Unit = {},
-    content: @Composable ColumnScope.() -> Unit,
-) {
-    Scaffold(topBar = { ZmrTopBar(title = title, actions = actions) }) { innerPadding ->
-        Column(
-            verticalArrangement = Arrangement.spacedBy(16.dp),
-            modifier = Modifier
-                .padding(innerPadding)
-                .fillMaxSize()
-                .verticalScroll(rememberScrollState())
-                .padding(16.dp),
-            content = content,
         )
     }
 }

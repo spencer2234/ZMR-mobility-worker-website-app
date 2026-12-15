@@ -2,11 +2,7 @@ package com.zmr.rent.ui.settings
 
 import android.database.sqlite.SQLiteException
 import androidx.lifecycle.ViewModel
-import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
-import androidx.lifecycle.viewmodel.initializer
-import androidx.lifecycle.viewmodel.viewModelFactory
-import com.zmr.rent.AppContainer
 import com.zmr.rent.data.repository.PaymentRepository
 import com.zmr.rent.data.repository.SaveSettingsResult
 import com.zmr.rent.domain.Money
@@ -145,10 +141,4 @@ class PaymentSettingsViewModel(private val paymentRepository: PaymentRepository)
     }
 
     private fun String.digitsOnly() = filter { it in '0'..'9' }.take(6)
-
-    companion object {
-        fun factory(container: AppContainer): ViewModelProvider.Factory = viewModelFactory {
-            initializer { PaymentSettingsViewModel(container.paymentRepository) }
-        }
-    }
 }

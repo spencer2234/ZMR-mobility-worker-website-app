@@ -180,7 +180,7 @@
     <string name="payment_already_recorded">ಮೊದಲ ಪಾವತಿ ಈಗಾಗಲೇ ದಾಖಲಾಗಿದೆ.</string>
     <string name="payment_recorded_line">%1$s · %2$s · %3$s</string>
     <string name="payment_recorded_detail">ಉಲ್ಲೇಖ %1$s · ದಾಖಲಿಸಿದವರು %2$s, %3$s</string>
-    <string name="action_settings">ಪಾವತಿ ವಿವರಗಳು</string>
+    <string name="action_settings">ಕಂಪನಿ ಸೆಟ್ಟಿಂಗ್‌ಗಳು</string>
     <string name="settings_title">ಕಂಪನಿ ಸೆಟ್ಟಿಂಗ್‌ಗಳು</string>
     <string name="settings_intro">ಬಾಡಿಗೆದಾರರು ಹಣ ಕಳುಹಿಸುವ ಸ್ಥಳ, ಮೊದಲ ಪಾವತಿ ಮೊತ್ತಗಳು, ಮತ್ತು ಆಹ್ವಾನಗಳಲ್ಲಿ ಕಳುಹಿಸುವ ಲಿಂಕ್‌ಗಳು.</string>
     <string name="settings_upi_section">UPI</string>

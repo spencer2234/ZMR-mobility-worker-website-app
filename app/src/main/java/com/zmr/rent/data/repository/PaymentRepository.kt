@@ -11,9 +11,10 @@ import com.zmr.rent.domain.Money
 import com.zmr.rent.domain.PaymentSettings
 import com.zmr.rent.domain.PaymentSettingsError
 import com.zmr.rent.domain.PaymentSettingsValidator
+import com.zmr.rent.domain.collapseSpaces
+import java.time.Clock
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
-import java.time.Clock
 
 enum class PaymentError {
     METHOD_REQUIRED,
@@ -62,7 +63,7 @@ class PaymentRepository(
     /**
      * Records the money a new renter pays up front: the deposit and the rent advance, as two
      * separate payment rows (never added together into one), both with the same method and
-     * reference. A payment cannot be saved without a method and a reference.
+     * reference.
      */
     suspend fun recordInitialPayment(
         renterId: Long,
@@ -71,73 +72,61 @@ class PaymentRepository(
         depositPaise: Long,
         advancePaise: Long,
     ): RecordPaymentResult {
-        val cleanReference = cleanReference(reference)
-        val errors = buildSet {
-            if (method == null) add(PaymentError.METHOD_REQUIRED)
-            if (cleanReference.isEmpty()) add(PaymentError.REFERENCE_REQUIRED)
-            if (depositPaise !in 0..Money.MAX_AMOUNT_PAISE || advancePaise !in 0..Money.MAX_AMOUNT_PAISE ||
-                depositPaise + advancePaise <= 0
-            ) {
-                add(PaymentError.AMOUNT_INVALID)
-            }
+        val amountsValid = depositPaise in 0..Money.MAX_AMOUNT_PAISE && advancePaise in 0..Money.MAX_AMOUNT_PAISE &&
+            depositPaise + advancePaise > 0
+        return record(renterId, method, reference, amountsValid) { payment ->
+            val payments = listOfNotNull(
+                payment(PaymentType.DEPOSIT, depositPaise).takeIf { depositPaise > 0 },
+                payment(PaymentType.ADVANCE, advancePaise).takeIf { advancePaise > 0 },
+            )
+            val saved = paymentDao.insertInitialPaymentsOnce(renterId, payments)
+            if (saved) RecordPaymentResult.Saved else RecordPaymentResult.AlreadyRecorded
         }
-        if (errors.isNotEmpty() || method == null) return RecordPaymentResult.Invalid(errors)
-
-        val renter = renterDao.findById(renterId) ?: return RecordPaymentResult.RenterNotFound
-        val now = clock.millis()
-        fun payment(type: PaymentType, amountPaise: Long) = Payment(
-            renterId = renterId,
-            vehicleId = renter.vehicle.id,
-            type = type,
-            amountPaise = amountPaise,
-            method = method,
-            reference = cleanReference,
-            receivedAt = now,
-            enteredBy = session.userName,
-            enteredAt = now,
-        )
-        val payments = listOfNotNull(
-            payment(PaymentType.DEPOSIT, depositPaise).takeIf { depositPaise > 0 },
-            payment(PaymentType.ADVANCE, advancePaise).takeIf { advancePaise > 0 },
-        )
-        val saved = paymentDao.insertInitialPaymentsOnce(renterId, payments)
-        return if (saved) RecordPaymentResult.Saved else RecordPaymentResult.AlreadyRecorded
     }
 
-    /** Records one weekly-rent payment. Method and reference are required, as for every payment. */
-    suspend fun recordRent(renterId: Long, method: PaymentMethod?, reference: String, amountPaise: Long): RecordPaymentResult {
-        val cleanReference = cleanReference(reference)
+    /** Records one weekly-rent payment. */
+    suspend fun recordRent(renterId: Long, method: PaymentMethod?, reference: String, amountPaise: Long) =
+        record(renterId, method, reference, amountsValid = amountPaise in 1..Money.MAX_AMOUNT_PAISE) { payment ->
+            paymentDao.insertAll(listOf(payment(PaymentType.RENT, amountPaise)))
+            RecordPaymentResult.Saved
+        }
+
+    /**
+     * What every payment needs: a method, a reference and a valid amount. When they are there,
+     * [save] gets a function that makes this renter's payment rows, stamped with who and when.
+     */
+    private suspend fun record(
+        renterId: Long,
+        method: PaymentMethod?,
+        reference: String,
+        amountsValid: Boolean,
+        save: suspend (payment: (PaymentType, Long) -> Payment) -> RecordPaymentResult,
+    ): RecordPaymentResult {
+        val cleanReference = reference.collapseSpaces().uppercase().take(MAX_REFERENCE_LENGTH)
         val errors = buildSet {
             if (method == null) add(PaymentError.METHOD_REQUIRED)
             if (cleanReference.isEmpty()) add(PaymentError.REFERENCE_REQUIRED)
-            if (amountPaise !in 1..Money.MAX_AMOUNT_PAISE) add(PaymentError.AMOUNT_INVALID)
+            if (!amountsValid) add(PaymentError.AMOUNT_INVALID)
         }
         if (errors.isNotEmpty() || method == null) return RecordPaymentResult.Invalid(errors)
         val renter = renterDao.findById(renterId) ?: return RecordPaymentResult.RenterNotFound
         val now = clock.millis()
-        paymentDao.insertAll(
-            listOf(
-                Payment(
-                    renterId = renterId,
-                    vehicleId = renter.vehicle.id,
-                    type = PaymentType.RENT,
-                    amountPaise = amountPaise,
-                    method = method,
-                    reference = cleanReference,
-                    receivedAt = now,
-                    enteredBy = session.userName,
-                    enteredAt = now,
-                ),
-            ),
-        )
-        return RecordPaymentResult.Saved
+        return save { type, amountPaise ->
+            Payment(
+                renterId = renterId,
+                vehicleId = renter.vehicle.id,
+                type = type,
+                amountPaise = amountPaise,
+                method = method,
+                reference = cleanReference,
+                receivedAt = now,
+                enteredBy = session.userName,
+                enteredAt = now,
+            )
+        }
     }
-
-    private fun cleanReference(reference: String): String =
-        reference.trim().replace(WHITESPACE, " ").uppercase().take(MAX_REFERENCE_LENGTH)
 
     companion object {
         const val MAX_REFERENCE_LENGTH = 40
-        private val WHITESPACE = Regex("\\s+")
     }
 }

@@ -2,7 +2,6 @@ package com.zmr.rent.data.repository
 
 import android.content.Context
 import android.net.Uri
-import android.provider.OpenableColumns
 import androidx.core.content.FileProvider
 import com.zmr.rent.data.dao.DocumentDao
 import com.zmr.rent.data.dao.PaymentDao
@@ -86,11 +85,12 @@ class ReportRepository(
             reportDate = now.toLocalDate(),
             generatedAt = now,
         )
-        val allPayments = paymentDao.getAllWithRenter().map { it.payment }.groupBy { it.renterId }
+        val allPayments = paymentDao.getAllWithRenter()
+        val paymentsByRenter = allPayments.map { it.payment }.groupBy { it.renterId }
         val documents = documentDao.getAll().groupBy { it.renterId }
         fun day(millis: Long) = Instant.ofEpochMilli(millis).atZone(IndiaTime.ZONE).toLocalDate()
         val renters = renterDao.getAll().filter { it.renter.createdBy == me.name }.map { item ->
-            val paid = allPayments[item.renter.id].orEmpty()
+            val paid = paymentsByRenter[item.renter.id].orEmpty()
             val deposits = paid.filter { it.type == PaymentType.DEPOSIT }
             val rent = RentLedger.status(
                 startDate = item.renter.startDate,
@@ -134,7 +134,7 @@ class ReportRepository(
                 },
             )
         }
-        val payments = paymentDao.getAllWithRenter().filter { it.payment.enteredBy == me.name }.map { item ->
+        val payments = allPayments.filter { it.payment.enteredBy == me.name }.map { item ->
             PaymentRow(
                 employeeCode = me.employeeCode,
                 receivedAt = Instant.ofEpochMilli(item.payment.receivedAt).atZone(IndiaTime.ZONE).toLocalDateTime()
@@ -180,7 +180,7 @@ class ReportRepository(
 
     /** Reads a report file someone sent (picked from WhatsApp downloads, email attachments...). */
     suspend fun read(uri: Uri): ReadReportResult = withContext(Dispatchers.IO) {
-        val name = displayName(uri)
+        val name = context.displayName(uri)
         try {
             val sheets = context.contentResolver.openInputStream(uri)?.use(XlsxReader::read)
                 ?: return@withContext ReadReportResult.NotAReport(name)
@@ -213,7 +213,7 @@ class ReportRepository(
             ZipOutputStream(zipFile.outputStream()).use { zip ->
                 for (document in documents) {
                     val item = mine.getValue(document.renterId)
-                    val folder = "${item.renter.name}-${item.vehicle.vehicleNumber}".replace(Regex("[^A-Za-z0-9-]+"), "-")
+                    val folder = "${item.renter.name}-${item.vehicle.vehicleNumber}".toFileNamePart()
                     val stored = File(document.storedPath)
                     zip.putNextEntry(ZipEntry("$folder/${document.slot}.${stored.extension}"))
                     stored.inputStream().use { it.copyTo(zip) }
@@ -249,18 +249,11 @@ class ReportRepository(
     }
 
     private fun fileName(report: Report): String {
-        val who = "${report.preparedByCode}-${report.preparedByName}".replace(Regex("[^A-Za-z0-9-]+"), "-").trim('-')
+        val who = "${report.preparedByCode}-${report.preparedByName}".toFileNamePart()
         val kind = report.kind.title.replace(' ', '-')
         return "ZMR-$kind-$who-${report.generatedAt.toLocalDate()}.xlsx"
     }
 
-    private fun displayName(uri: Uri): String = try {
-        context.contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use { cursor ->
-            if (cursor.moveToFirst()) cursor.getString(0) else null
-        }
-    } catch (e: Exception) {
-        null
-    } ?: uri.lastPathSegment.orEmpty()
 
     companion object {
         const val FOLDER = "reports"

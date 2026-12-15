@@ -3,11 +3,7 @@ package com.zmr.rent.ui.reports
 import android.database.sqlite.SQLiteException
 import android.net.Uri
 import androidx.lifecycle.ViewModel
-import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
-import androidx.lifecycle.viewmodel.initializer
-import androidx.lifecycle.viewmodel.viewModelFactory
-import com.zmr.rent.AppContainer
 import com.zmr.rent.data.repository.ReadReportResult
 import com.zmr.rent.data.repository.ReportFile
 import com.zmr.rent.data.repository.ReportRepository
@@ -86,11 +82,5 @@ class ReportViewModel(
             null
         }
         _state.update { it.copy(isWorking = false, file = file, failed = file == null) }
-    }
-
-    companion object {
-        fun factory(container: AppContainer, combine: Boolean): ViewModelProvider.Factory = viewModelFactory {
-            initializer { ReportViewModel(combine, container.session, container.reportRepository) }
-        }
     }
 }

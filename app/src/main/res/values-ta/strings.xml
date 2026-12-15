@@ -180,7 +180,7 @@
     <string name="payment_already_recorded">முதல் கட்டணம் ஏற்கனவே பதிவு செய்யப்பட்டுள்ளது.</string>
     <string name="payment_recorded_line">%1$s · %2$s · %3$s</string>
     <string name="payment_recorded_detail">குறிப்பு %1$s · பதிவு செய்தவர் %2$s, %3$s</string>
-    <string name="action_settings">கட்டண விவரங்கள்</string>
+    <string name="action_settings">நிறுவன அமைப்புகள்</string>
     <string name="settings_title">நிறுவன அமைப்புகள்</string>
     <string name="settings_intro">வாடகைதாரர்கள் பணம் அனுப்பும் இடம், முதல் கட்டணத் தொகைகள், மற்றும் அழைப்புகளில் அனுப்பப்படும் இணைப்புகள்.</string>
     <string name="settings_upi_section">UPI</string>

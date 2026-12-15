@@ -6,6 +6,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.platform.SoundEffectOnInteraction
 import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.navigation.NavBackStackEntry
 import androidx.navigation.NavHostController
 import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
@@ -198,7 +199,7 @@ private fun AppNavigation(container: AppContainer) {
         composable(Routes.SEND_DATA) { ReportScreen(container = container, combine = false, onBack = goBack) }
 
         composable(Routes.EDIT_RENTER, arguments = renterIdArgument) { entry ->
-            val renterId = requireNotNull(entry.arguments).getLong(Routes.ARG_RENTER_ID)
+            val renterId = entry.renterId()
             EditRenterScreen(
                 container = container,
                 renterId = renterId,
@@ -212,7 +213,7 @@ private fun AppNavigation(container: AppContainer) {
         composable(Routes.FIRST_PAYMENT, arguments = renterIdArgument) { entry ->
             InitialPaymentScreen(
                 container = container,
-                renterId = requireNotNull(entry.arguments).getLong(Routes.ARG_RENTER_ID),
+                renterId = entry.renterId(),
                 onDone = goBack,
             )
         }
@@ -220,17 +221,17 @@ private fun AppNavigation(container: AppContainer) {
         composable(Routes.RENT_PAYMENT, arguments = renterIdArgument) { entry ->
             InitialPaymentScreen(
                 container = container,
-                renterId = requireNotNull(entry.arguments).getLong(Routes.ARG_RENTER_ID),
+                renterId = entry.renterId(),
                 onDone = goBack,
                 forRent = true,
             )
         }
         composable(Routes.DOCUMENTS, arguments = renterIdArgument) { entry ->
-            val renterId = requireNotNull(entry.arguments).getLong(Routes.ARG_RENTER_ID)
+            val renterId = entry.renterId()
             DocumentsScreen(container, renterId, onBack = goBack, onContinue = goBack)
         }
         composable(Routes.NEW_RENTER_DOCUMENTS, arguments = renterIdArgument) { entry ->
-            val renterId = requireNotNull(entry.arguments).getLong(Routes.ARG_RENTER_ID)
+            val renterId = entry.renterId()
             val toFirstPayment = {
                 navController.navigate(Routes.firstPayment(renterId)) {
                     popUpTo(Routes.NEW_RENTER_DOCUMENTS) { inclusive = true }
@@ -265,6 +266,8 @@ private fun AppNavigation(container: AppContainer) {
 private fun OnlyIf(allowed: Boolean, goBack: () -> Unit, content: @Composable () -> Unit) {
     if (allowed) content() else LaunchedEffect(Unit) { goBack() }
 }
+
+private fun NavBackStackEntry.renterId(): Long = requireNotNull(arguments).getLong(Routes.ARG_RENTER_ID)
 
 private fun NavHostController.navigateClearingHistory(route: String) {
     navigate(route) {

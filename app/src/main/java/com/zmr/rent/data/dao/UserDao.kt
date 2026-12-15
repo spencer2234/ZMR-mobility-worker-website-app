@@ -26,9 +26,6 @@ interface UserDao {
     @Query("SELECT COUNT(*) FROM users WHERE name = :name COLLATE NOCASE")
     suspend fun countWithName(name: String): Int
 
-    @Query("SELECT COUNT(*) FROM users WHERE employeeCode = :employeeCode")
-    suspend fun countWithCode(employeeCode: String): Int
-
     @Query("SELECT * FROM users WHERE employeeCode = :employeeCode")
     suspend fun findByCode(employeeCode: String): User?
 

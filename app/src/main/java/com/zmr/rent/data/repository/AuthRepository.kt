@@ -19,14 +19,15 @@ import com.zmr.rent.domain.Leader
 import com.zmr.rent.domain.PaymentSettings
 import com.zmr.rent.domain.PaymentSettingsValidator
 import com.zmr.rent.domain.Pin
+import com.zmr.rent.domain.collapseSpaces
 import com.zmr.rent.domain.hexToBytes
 import com.zmr.rent.domain.toHex
+import java.time.Clock
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withContext
-import java.time.Clock
 
 enum class AccountError {
     NAME_REQUIRED,
@@ -242,11 +243,11 @@ class AuthRepository(
     }
 
     private fun clean(details: PersonDetails) = details.copy(
-        name = details.name.trim().replace(WHITESPACE, " "),
+        name = details.name.collapseSpaces(),
         employeeCode = EmployeeCode.normalize(details.employeeCode),
         phone = IndianPhone.normalize(details.phone),
         email = Email.normalize(details.email),
-        area = details.area.trim().replace(WHITESPACE, " "),
+        area = details.area.collapseSpaces(),
     )
 
     private fun personErrors(person: PersonDetails, needsArea: Boolean) = buildSet {
@@ -270,7 +271,7 @@ class AuthRepository(
     /** Names and employee IDs must be unique among the accounts on this phone. */
     private suspend fun takenErrors(person: PersonDetails) = buildSet {
         if (person.name.isNotEmpty() && userDao.countWithName(person.name) > 0) add(AccountError.NAME_TAKEN)
-        if (person.employeeCode.isNotEmpty() && userDao.countWithCode(person.employeeCode) > 0) add(AccountError.CODE_TAKEN)
+        if (person.employeeCode.isNotEmpty() && userDao.findByCode(person.employeeCode) != null) add(AccountError.CODE_TAKEN)
     }
 
     private fun User.toCurrentUser() = CurrentUser(
@@ -287,6 +288,5 @@ class AuthRepository(
 
     companion object {
         const val MAX_NAME_LENGTH = 40
-        private val WHITESPACE = Regex("\\s+")
     }
 }

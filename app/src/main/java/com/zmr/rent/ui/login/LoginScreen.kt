@@ -1,7 +1,6 @@
 package com.zmr.rent.ui.login
 
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.consumeWindowInsets
@@ -11,13 +10,11 @@ import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -29,6 +26,7 @@ import com.zmr.rent.R
 import com.zmr.rent.ui.components.BigButton
 import com.zmr.rent.ui.components.BigOutlinedButton
 import com.zmr.rent.ui.components.ChoiceGrid
+import com.zmr.rent.ui.components.Loading
 import com.zmr.rent.ui.components.ZmrTopBar
 
 /**
@@ -37,7 +35,7 @@ import com.zmr.rent.ui.components.ZmrTopBar
  */
 @Composable
 fun LoginScreen(container: AppContainer, onBack: () -> Unit, onSetUpWithInvite: () -> Unit, onSetUpAsCeo: () -> Unit) {
-    val viewModel: LoginViewModel = viewModel(factory = LoginViewModel.factory(container))
+    val viewModel = viewModel { LoginViewModel(container.authRepository) }
     val users by viewModel.users.collectAsStateWithLifecycle()
     val hasCeo by viewModel.hasCeo.collectAsStateWithLifecycle()
     val form by viewModel.form.collectAsStateWithLifecycle()
@@ -51,7 +49,7 @@ fun LoginScreen(container: AppContainer, onBack: () -> Unit, onSetUpWithInvite: 
 
         val loadedUsers = users
         if (loadedUsers == null) {
-            Box(contentModifier, contentAlignment = Alignment.Center) { CircularProgressIndicator() }
+            Loading(contentModifier)
             return@Scaffold
         }
 
@@ -73,7 +71,8 @@ fun LoginScreen(container: AppContainer, onBack: () -> Unit, onSetUpWithInvite: 
                 Text(stringResource(R.string.login_who), style = MaterialTheme.typography.titleMedium)
                 ChoiceGrid(
                     options = loadedUsers,
-                    selected = loadedUsers.firstOrNull { it.id == form.selectedUserId },
+                    // With one account on the phone it is already chosen.
+                    selected = loadedUsers.firstOrNull { it.id == form.selectedUserId } ?: loadedUsers.singleOrNull(),
                     onSelect = { viewModel.onUserSelected(it.id) },
                     label = { it.name },
                     columns = 2,
@@ -94,6 +93,7 @@ fun LoginScreen(container: AppContainer, onBack: () -> Unit, onSetUpWithInvite: 
                         LoginError.WRONG_PIN -> R.string.error_pin_wrong
                         else -> null
                     },
+                    onDone = viewModel::logIn,
                 )
                 BigButton(
                     label = stringResource(R.string.action_log_in),

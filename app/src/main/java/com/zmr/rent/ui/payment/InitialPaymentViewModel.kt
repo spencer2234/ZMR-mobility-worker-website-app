@@ -2,11 +2,7 @@ package com.zmr.rent.ui.payment
 
 import android.database.sqlite.SQLiteException
 import androidx.lifecycle.ViewModel
-import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
-import androidx.lifecycle.viewmodel.initializer
-import androidx.lifecycle.viewmodel.viewModelFactory
-import com.zmr.rent.AppContainer
 import com.zmr.rent.data.entity.Payment
 import com.zmr.rent.data.entity.PaymentMethod
 import com.zmr.rent.data.entity.PaymentType
@@ -140,14 +136,6 @@ class InitialPaymentViewModel(
                         it.copy(isSaving = false)
                     null -> it.copy(isSaving = false, saveFailed = true)
                 }
-            }
-        }
-    }
-
-    companion object {
-        fun factory(container: AppContainer, renterId: Long, forRent: Boolean): ViewModelProvider.Factory = viewModelFactory {
-            initializer {
-                InitialPaymentViewModel(renterId, forRent, container.renterRepository, container.paymentRepository)
             }
         }
     }

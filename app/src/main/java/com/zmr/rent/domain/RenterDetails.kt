@@ -47,11 +47,11 @@ object RenterValidator {
 
     /** Trims and canonicalises the typed values. Run this before [validate] and before saving. */
     fun clean(details: RenterDetails): RenterDetails = details.copy(
-        name = details.name.trim().replace(WHITESPACE, " "),
+        name = details.name.collapseSpaces(),
         phone = IndianPhone.normalize(details.phone),
         vehicleNumber = VehicleNumber.normalize(details.vehicleNumber),
         rcNumber = VehicleNumber.normalize(details.rcNumber),
-        vehicleModel = details.vehicleModel.trim().replace(WHITESPACE, " "),
+        vehicleModel = details.vehicleModel.collapseSpaces(),
         residualValuePaise = details.residualValuePaise.takeIf { details.customerType == CustomerType.LESSEE },
         // A reason only makes sense while the vehicle is on hold.
         holdReason = details.holdReason.takeIf { details.status == RenterStatus.ON_HOLD },
@@ -73,6 +73,4 @@ object RenterValidator {
         }
         if (details.endDate != null && details.endDate < details.startDate) add(RenterFieldError.END_BEFORE_START)
     }
-
-    private val WHITESPACE = Regex("\\s+")
 }

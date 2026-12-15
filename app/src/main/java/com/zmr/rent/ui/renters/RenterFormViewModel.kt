@@ -2,11 +2,7 @@ package com.zmr.rent.ui.renters
 
 import android.database.sqlite.SQLiteException
 import androidx.lifecycle.ViewModel
-import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
-import androidx.lifecycle.viewmodel.initializer
-import androidx.lifecycle.viewmodel.viewModelFactory
-import com.zmr.rent.AppContainer
 import com.zmr.rent.data.entity.CustomerType
 import com.zmr.rent.data.entity.HoldReason
 import com.zmr.rent.data.entity.Renter
@@ -247,18 +243,5 @@ class RenterFormViewModel(
     companion object {
         /** Up to Rs 9,99,999, matching Money.MAX_AMOUNT_PAISE. */
         private const val MAX_RENT_DIGITS = 6
-
-        fun factory(container: AppContainer, renterId: Long?): ViewModelProvider.Factory =
-            viewModelFactory {
-                initializer {
-                    RenterFormViewModel(
-                        renterId,
-                        container.renterRepository,
-                        container.paymentRepository,
-                        container.cityRepository,
-                        container.clock,
-                    )
-                }
-            }
     }
 }

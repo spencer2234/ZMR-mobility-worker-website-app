@@ -209,7 +209,7 @@
     <string name="payment_recorded_detail">रेफ़रेंस %1$s · %2$s ने दर्ज किया, %3$s</string>
 
     <!-- Payment details (founder settings) -->
-    <string name="action_settings">भुगतान की जानकारी</string>
+    <string name="action_settings">कंपनी सेटिंग्स</string>
     <string name="settings_title">कंपनी सेटिंग्स</string>
     <string name="settings_intro">किरायेदार पैसे कहाँ भेजें, पहले भुगतान की रकम, और इनवाइट में भेजे जाने वाले लिंक।</string>
     <string name="settings_upi_section">UPI</string>

@@ -42,7 +42,7 @@ data class Renter(
     @ColumnInfo(defaultValue = "0") val pendingChallans: Int = 0,
 ) {
     companion object {
-        /** Rs 1,400. Moves to the founder-editable settings table with Feature 3. */
+        /** Rs 1,400, the usual weekly rent. Each renter's own rent can be changed on their form. */
         const val DEFAULT_WEEKLY_RENT_PAISE = 140_000L
     }
 }

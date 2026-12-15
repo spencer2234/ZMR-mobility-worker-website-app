@@ -7,18 +7,13 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.consumeWindowInsets
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -39,7 +34,7 @@ import com.zmr.rent.data.repository.ReportRepository
 import com.zmr.rent.domain.IndianPhone
 import com.zmr.rent.ui.components.BigButton
 import com.zmr.rent.ui.components.BigOutlinedButton
-import com.zmr.rent.ui.components.ZmrTopBar
+import com.zmr.rent.ui.components.FormScreen
 import com.zmr.rent.ui.labelRes
 import com.zmr.rent.util.Sending
 import java.time.format.DateTimeFormatter
@@ -53,64 +48,54 @@ private val SHORT_DATE: DateTimeFormatter = DateTimeFormatter.ofPattern("dd-MM-y
  */
 @Composable
 fun ReportScreen(container: AppContainer, combine: Boolean, onBack: () -> Unit) {
-    val viewModel: ReportViewModel = viewModel(factory = ReportViewModel.factory(container, combine))
+    val viewModel = viewModel { ReportViewModel(combine, container.session, container.reportRepository) }
     val state by viewModel.state.collectAsStateWithLifecycle()
     val pickFiles = rememberLauncherForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { uris ->
         viewModel.addFiles(uris)
     }
 
     val title = stringResource(if (combine) R.string.action_send_manager_data else R.string.main_send_data)
-    Scaffold(topBar = { ZmrTopBar(title = title, onBack = onBack) }) { innerPadding ->
-        Column(
-            verticalArrangement = Arrangement.spacedBy(12.dp),
-            modifier = Modifier
-                .padding(innerPadding)
-                .consumeWindowInsets(innerPadding)
-                .fillMaxSize()
-                .verticalScroll(rememberScrollState())
-                .padding(16.dp),
-        ) {
-            if (state.combines) {
+    FormScreen(title, onBack) {
+        if (state.combines) {
+            Text(
+                stringResource(
+                    if (state.me?.role == UserRole.CEO) R.string.report_add_intro_ceo else R.string.report_add_intro_manager,
+                ),
+                style = MaterialTheme.typography.bodyLarge,
+            )
+            BigOutlinedButton(
+                label = stringResource(R.string.action_add_files),
+                icon = painterResource(R.drawable.ic_report),
+                onClick = {
+                    // WhatsApp and email apps do not always label Excel files, so allow both.
+                    pickFiles.launch(arrayOf(ReportRepository.XLSX_MIME, "application/octet-stream"))
+                },
+            )
+            Text(
+                stringResource(R.string.report_files_hint),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            state.skipped.forEach { name ->
                 Text(
-                    stringResource(
-                        if (state.me?.role == UserRole.CEO) R.string.report_add_intro_ceo else R.string.report_add_intro_manager,
-                    ),
-                    style = MaterialTheme.typography.bodyLarge,
-                )
-                BigOutlinedButton(
-                    label = stringResource(R.string.action_add_files),
-                    icon = painterResource(R.drawable.ic_report),
-                    onClick = {
-                        // WhatsApp and email apps do not always label Excel files, so allow both.
-                        pickFiles.launch(arrayOf(ReportRepository.XLSX_MIME, "application/octet-stream"))
-                    },
-                )
-                Text(
-                    stringResource(R.string.report_files_hint),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-                state.skipped.forEach { name ->
-                    Text(
-                        stringResource(R.string.report_skipped, name),
-                        style = MaterialTheme.typography.bodyLarge,
-                        color = MaterialTheme.colorScheme.error,
-                    )
-                }
-            }
-
-            val file = state.file
-            when {
-                state.isWorking -> Working()
-                file == null -> Text(
-                    stringResource(R.string.error_save_failed),
+                    stringResource(R.string.report_skipped, name),
                     style = MaterialTheme.typography.bodyLarge,
                     color = MaterialTheme.colorScheme.error,
                 )
-                else -> {
-                    if (state.combines) WhoIsIncluded(file, state.me?.employeeCode.orEmpty())
-                    SendButtons(state, file)
-                }
+            }
+        }
+
+        val file = state.file
+        when {
+            state.isWorking -> Working()
+            file == null -> Text(
+                stringResource(R.string.error_save_failed),
+                style = MaterialTheme.typography.bodyLarge,
+                color = MaterialTheme.colorScheme.error,
+            )
+            else -> {
+                if (state.combines) WhoIsIncluded(file, state.me?.employeeCode.orEmpty())
+                SendButtons(state, file)
             }
         }
     }

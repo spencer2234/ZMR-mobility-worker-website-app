@@ -2,7 +2,6 @@ package com.zmr.rent.data.repository
 
 import android.content.Context
 import android.net.Uri
-import android.provider.OpenableColumns
 import com.zmr.rent.data.dao.DocumentDao
 import com.zmr.rent.data.entity.RenterDocument
 import com.zmr.rent.data.session.Session
@@ -27,7 +26,7 @@ class DocumentRepository(
     /** Returns false if the file could not be read or is larger than [MAX_BYTES]. */
     suspend fun attach(renterId: Long, slot: DocumentSlot, type: DocumentType?, uri: Uri): Boolean =
         withContext(Dispatchers.IO) {
-            val name = displayName(uri)
+            val name = context.displayName(uri)
             val target = File(context.filesDir, "documents/$renterId/$slot.${name.substringAfterLast('.', "bin")}")
             try {
                 target.parentFile?.mkdirs()
@@ -58,10 +57,6 @@ class DocumentRepository(
         return total
     }
 
-    private fun displayName(uri: Uri): String =
-        context.contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use { cursor ->
-            if (cursor.moveToFirst()) cursor.getString(0) else null
-        } ?: uri.lastPathSegment.orEmpty()
 
     companion object {
         const val MAX_BYTES = 10L * 1024 * 1024

@@ -59,6 +59,11 @@ android {
         buildConfig = true
     }
 
+    // The app switches language itself (Other -> Language), so every language must be installed.
+    bundle {
+        language { enableSplit = false }
+    }
+
     testOptions {
         unitTests {
             // Robolectric needs the merged manifest and resources to run Room on the JVM.
