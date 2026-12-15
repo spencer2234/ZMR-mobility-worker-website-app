@@ -136,7 +136,7 @@ Reasons are in [docs/decisions.md](docs/decisions.md).
 | [docs/release-v1.md](docs/release-v1.md) | Building, hosting and updating the APK |
 | [docs/upper-management.md](docs/upper-management.md) | Adding or changing upper management accounts |
 | [docs/two-versions-plan.md](docs/two-versions-plan.md) | The plan for Version 1 and Version 2 |
-| [docs/server-requirements.md](docs/server-requirements.md) | What a server for Version 2 needs |
+| [docs/server-requirements.md](docs/server-requirements.md) | Where Version 2's server requirements are |
 
 ## Version 2: the server app
 
