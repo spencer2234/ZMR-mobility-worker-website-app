@@ -39,6 +39,10 @@
     <string name="field_challans">நிலுவை சலான்கள்</string>
     <string name="past_due_short">நிலுவை %1$s</string>
     <string name="past_due_detail">நிலுவை: %1$s (%2$d நாட்கள் தாமதம்)</string>
+    <string name="vehicle_history_title">வாகன வரலாறு</string>
+    <string name="vehicle_history_now">இப்போது வரை</string>
+    <string name="return_hint">சேமித்தால் %1$s இருப்புக்குத் திரும்பும், வேறு வாடிக்கையாளருக்குக் கொடுக்கலாம். வாடகை முடிவுத் தேதியில், அல்லது இன்று, நிற்கும்.</string>
+    <string name="returned_note">வாகனம் திருப்பி அளிக்கப்பட்டது. இவருக்கு மீண்டும் வாடகைக்குக் கொடுக்க, செயலில் என்பதைத் தேர்ந்தெடுத்து காலியான வாகன எண்ணை உள்ளிடவும்.</string>
     <string name="action_record_rent">வாடகை கட்டணத்தைப் பதிவு செய்</string>
     <string name="field_rent_amount">செலுத்திய தொகை</string>
     <string name="documents_title">ஆவணங்கள்</string>

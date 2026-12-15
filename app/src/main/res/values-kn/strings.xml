@@ -39,6 +39,10 @@
     <string name="field_challans">ಬಾಕಿ ಚಲನ್‌ಗಳು</string>
     <string name="past_due_short">ಬಾಕಿ %1$s</string>
     <string name="past_due_detail">ಬಾಕಿ: %1$s (%2$d ದಿನ ತಡ)</string>
+    <string name="vehicle_history_title">ವಾಹನ ಇತಿಹಾಸ</string>
+    <string name="vehicle_history_now">ಈಗಿನವರೆಗೆ</string>
+    <string name="return_hint">ಉಳಿಸಿದರೆ %1$s ದಾಸ್ತಾನಿಗೆ ಹಿಂತಿರುಗುತ್ತದೆ, ಬೇರೆ ಗ್ರಾಹಕರಿಗೆ ನೀಡಬಹುದು. ಬಾಡಿಗೆ ಕೊನೆಯ ದಿನಾಂಕದಂದು, ಅಥವಾ ಇಂದು, ನಿಲ್ಲುತ್ತದೆ.</string>
+    <string name="returned_note">ವಾಹನ ಹಿಂದಿರುಗಿಸಲಾಗಿದೆ. ಈ ಗ್ರಾಹಕರಿಗೆ ಮತ್ತೆ ಬಾಡಿಗೆಗೆ ನೀಡಲು, ಸಕ್ರಿಯ ಆಯ್ಕೆಮಾಡಿ ಮತ್ತು ಖಾಲಿ ವಾಹನ ಸಂಖ್ಯೆ ನಮೂದಿಸಿ.</string>
     <string name="action_record_rent">ಬಾಡಿಗೆ ಪಾವತಿ ದಾಖಲಿಸಿ</string>
     <string name="field_rent_amount">ಪಾವತಿಸಿದ ಮೊತ್ತ</string>
     <string name="documents_title">ದಾಖಲೆಗಳು</string>

@@ -127,6 +127,40 @@ class MigrationTest {
         }
     }
 
+    @Test
+    fun `upgrading from version 6 gives returned renters' vehicles back to the inventory`() = runTest {
+        createDatabaseAtVersion(6) { db ->
+            // Ramesh rented from 12 October and returned the vehicle on 19 October; Suresh still rents.
+            db.execSQL(
+                "INSERT INTO renters (id, name, phone, startDate, endDate, rentDay, weeklyRentPaise, status, holdReason, " +
+                    "createdBy, createdAt) VALUES (1, 'Ramesh Kumar', '9876543210', 20738, 20745, 'MONDAY', 140000, " +
+                    "'ON_HOLD', 'RETURNED', 'Worker', 0), (2, 'Suresh Yadav', '9876543211', 20738, NULL, 'MONDAY', " +
+                    "140000, 'ACTIVE', NULL, 'Worker', 0)",
+            )
+            db.execSQL("INSERT INTO vehicles (id, vehicleNumber, renterId) VALUES (7, 'DL1SAB1234', 1), (8, 'DL1SCD5678', 2)")
+        }
+
+        val database = Room.databaseBuilder(context, AppDatabase::class.java, DB_NAME)
+            .withAppSetup()
+            .allowMainThreadQueries()
+            .build()
+        try {
+            val dao = database.renterDao()
+            val ramesh = dao.findById(1)!!
+            assertEquals(true, ramesh.hasReturnedVehicle)
+            assertEquals("DL1SAB1234", ramesh.vehicle.vehicleNumber)
+            val history = dao.historyOfRenter(1).single()
+            assertEquals(LocalDate.of(2026, 10, 12), history.fromDate)
+            assertEquals(LocalDate.of(2026, 10, 19), history.toDate)
+            assertEquals(null, dao.findVehicle("DL1SAB1234")!!.renterId)
+
+            assertEquals(false, dao.findById(2)!!.hasReturnedVehicle)
+            assertEquals(emptyList<Any>(), dao.historyOfRenter(2))
+        } finally {
+            database.close()
+        }
+    }
+
     /** Creates the tables of [version] from its exported schema and lets [fill] add rows. */
     private fun createDatabaseAtVersion(version: Int, fill: (SQLiteDatabase) -> Unit) {
         val schema = JSONObject(File("schemas/${AppDatabase::class.java.name}/$version.json").readText())

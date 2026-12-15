@@ -21,7 +21,7 @@ import java.time.Clock
 
 data class RentersUiState(
     val isLoading: Boolean = true,
-    /** Renters matching the current search, sorted by name. */
+    /** Renters matching the current search: active ones by name, then those on hold. */
     val renters: List<RenterWithVehicle> = emptyList(),
     /** False until the first renter has been added; used to pick the right empty message. */
     val hasAnyRenters: Boolean = false,
@@ -39,7 +39,7 @@ class RentersViewModel(repository: RenterRepository, paymentRepository: PaymentR
         combine(repository.observeRenters(), paymentRepository.observeRentCredits(), snapshotFlow { query }) { renters, credits, query ->
             RentersUiState(
                 isLoading = false,
-                renters = RenterSearch.filter(renters.filter { it.renter.status == RenterStatus.ACTIVE }, query),
+                renters = RenterSearch.filter(renters.sortedBy { it.renter.status != RenterStatus.ACTIVE }, query),
                 hasAnyRenters = renters.isNotEmpty(),
                 pastDue = renters.associate { (renter) ->
                     renter.id to RentLedger.status(

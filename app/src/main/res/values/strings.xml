@@ -53,6 +53,11 @@
     <string name="field_challans">Pending challans</string>
     <string name="past_due_short">Due %1$s</string>
     <string name="past_due_detail">Past due: %1$s · Days late: %2$d</string>
+    <string name="renter_vehicle_on_hold" translatable="false">%1$s · %2$s</string>
+    <string name="vehicle_history_title">Vehicle history</string>
+    <string name="vehicle_history_now">now</string>
+    <string name="return_hint">Saving gives %1$s back to the inventory, free for another customer. Rent stops on the end date, or today.</string>
+    <string name="returned_note">Vehicle returned. To rent to this customer again, choose Active and enter a free vehicle number.</string>
     <string name="action_record_rent">Record rent payment</string>
     <string name="field_rent_amount">Amount paid</string>
     <string name="documents_title">Documents</string>

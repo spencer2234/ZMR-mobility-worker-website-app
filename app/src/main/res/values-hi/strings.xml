@@ -49,6 +49,10 @@
     <string name="field_challans">बाकी चालान</string>
     <string name="past_due_short">बकाया %1$s</string>
     <string name="past_due_detail">बकाया: %1$s (%2$d दिन की देरी)</string>
+    <string name="vehicle_history_title">गाड़ी का इतिहास</string>
+    <string name="vehicle_history_now">अब तक</string>
+    <string name="return_hint">सेव करने पर %1$s इन्वेंटरी में वापस जाएगी और किसी दूसरे ग्राहक को दी जा सकेगी। किराया अंतिम तारीख पर, या आज, रुक जाएगा।</string>
+    <string name="returned_note">गाड़ी वापस हो गई। इस ग्राहक को फिर से किराए पर देने के लिए चालू चुनें और खाली गाड़ी का नंबर डालें।</string>
     <string name="action_record_rent">किराया भुगतान दर्ज करें</string>
     <string name="field_rent_amount">भुगतान की गई राशि</string>
     <string name="documents_title">दस्तावेज़</string>

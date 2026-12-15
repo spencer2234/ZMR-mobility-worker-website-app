@@ -115,7 +115,42 @@ object Migrations {
         }
     }
 
-    val ALL = arrayOf(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6)
+    /**
+     * Version 7: rental history, so a returned vehicle can be rented to someone else. Renters
+     * already on hold as Returned give their vehicle back now: it goes to the inventory, the
+     * rental is recorded, and their rent stops on their end date (or today if none or later).
+     */
+    val MIGRATION_6_7 = object : Migration(6, 7) {
+        override fun migrate(db: SupportSQLiteDatabase) {
+            db.execSQL(
+                "CREATE TABLE IF NOT EXISTS `rental_history` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, " +
+                    "`renterId` INTEGER NOT NULL, `vehicleId` INTEGER NOT NULL, `vehicleNumber` TEXT NOT NULL, " +
+                    "`fromDate` INTEGER NOT NULL, `toDate` INTEGER NOT NULL, `recordedBy` TEXT NOT NULL, " +
+                    "`recordedAt` INTEGER NOT NULL, " +
+                    "FOREIGN KEY(`renterId`) REFERENCES `renters`(`id`) ON UPDATE NO ACTION ON DELETE NO ACTION , " +
+                    "FOREIGN KEY(`vehicleId`) REFERENCES `vehicles`(`id`) ON UPDATE NO ACTION ON DELETE NO ACTION )",
+            )
+            db.execSQL("CREATE INDEX IF NOT EXISTS `index_rental_history_renterId` ON `rental_history` (`renterId`)")
+            db.execSQL("CREATE INDEX IF NOT EXISTS `index_rental_history_vehicleId` ON `rental_history` (`vehicleId`)")
+
+            val now = "(CAST(strftime('%s', 'now') AS INTEGER) * 1000)"
+            val today = "(($now + $IST_OFFSET_MILLIS) / $MILLIS_PER_DAY)"
+            val returnDay = "MAX(r.startDate, MIN(COALESCE(r.endDate, $today), $today))"
+            db.execSQL(
+                "INSERT INTO `rental_history` (renterId, vehicleId, vehicleNumber, fromDate, toDate, recordedBy, recordedAt) " +
+                    "SELECT r.id, v.id, v.vehicleNumber, r.startDate, $returnDay, 'App update', $now " +
+                    "FROM renters r JOIN vehicles v ON v.renterId = r.id " +
+                    "WHERE r.status = 'ON_HOLD' AND r.holdReason = 'RETURNED'",
+            )
+            db.execSQL(
+                "UPDATE renters SET endDate = (SELECT h.toDate FROM rental_history h WHERE h.renterId = renters.id) " +
+                    "WHERE id IN (SELECT renterId FROM rental_history)",
+            )
+            db.execSQL("UPDATE vehicles SET renterId = NULL WHERE renterId IN (SELECT renterId FROM rental_history)")
+        }
+    }
+
+    val ALL = arrayOf(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7)
 
     private const val IST_OFFSET_MILLIS = 19_800_000L // UTC+05:30
     private const val MILLIS_PER_DAY = 86_400_000L

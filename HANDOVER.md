@@ -126,7 +126,7 @@ Sent **separately and privately**, never by email or in a repository:
 | Renter onboarding (customer, vehicle, dates, rent) | Done | Done |
 | KYC documents | Partly: six documents collected; nothing is verified | Partly: same, uploaded to the server |
 | Vehicle assignment and inventory by city | Done | Done |
-| Re-renting a returned vehicle | Not started (see open bugs) | Not started |
+| Returning a vehicle and renting it to someone else, with each customer's vehicle history | Done | Not started |
 | Rent schedule and dues (weekly rent day, past due) | Done | Done |
 | Late fees | Not started (not yet decided by ZMR) | Not started |
 | Payment collection: UPI QR, bank transfer, cash | Done | Done |
@@ -156,12 +156,12 @@ All fixes are on `main` in the repositories.
 | "Continue as guest" was in release builds | V1, 25 Nov: test builds only |
 | A lost invite could not be sent again, and a forgotten PIN could not be reset | V1, 25 Nov: adding the same person again sends a new invite and resets the PIN |
 | Upper management could not add a new city on the server | V2, 14 Dec, with tests |
+| A returned vehicle could not be rented to someone else | V1, 15 Dec: saving a customer as Returned frees the vehicle and keeps the rental in their vehicle history |
 
 ## 8. Open bugs and limits
 
 | Problem | How to reproduce | Seriousness |
 |---|---|---|
-| A returned vehicle cannot be given to a new renter | Put a renter on hold with reason "Returned", then register a new renter with that vehicle number: it is refused as taken | Medium: staff must change the old renter's vehicle number first |
 | A wrongly typed payment cannot be corrected | Record a rent payment with the wrong amount: there is no way to change or reverse it | Medium: past due stays wrong for that renter |
 | V2: a document added on another phone cannot be opened | Add a document on phone A; on phone B the customer shows it but cannot open it | Medium: it is safely stored on the server |
 | V2: the first "Create login" after a quiet period can say the server cannot be reached | Leave the server unused for a while, then add a login. Tapping again works and gives a new temporary password | Low |

@@ -30,6 +30,8 @@ is confirmed, then update the code or [decisions.md](decisions.md).
     with the reason "Returned" and the vehicle stays linked to them, so it cannot be given to a
     new renter until the old renter's vehicle number is changed. Re-renting a returned vehicle
     probably needs its own flow.
+    *Answered 2026-12-15:* saving a renter as Returned frees the vehicle for the next renter and
+    keeps the rental in the renter's vehicle history; rent stops on the return day.
 12. **Is the weekly rent always ₹1,400?** The form pre-fills ₹1,400 and lets the worker change
     it. Should only the founder be able to change it?
 13. **Is the rent day always the weekday the rental starts?** The app now works this way: the

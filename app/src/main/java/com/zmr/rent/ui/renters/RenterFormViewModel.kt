@@ -5,6 +5,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.zmr.rent.data.entity.CustomerType
 import com.zmr.rent.data.entity.HoldReason
+import com.zmr.rent.data.entity.RentalHistory
 import com.zmr.rent.data.entity.Renter
 import com.zmr.rent.data.entity.RenterStatus
 import com.zmr.rent.data.entity.Vehicle
@@ -50,6 +51,10 @@ data class RenterFormState(
     val residualValue: String = "",
     val pending: String = "",
     val challans: String = "",
+    /** Vehicles a saved renter has given back, newest first. */
+    val history: List<RentalHistory> = emptyList(),
+    /** True when a saved renter has already given their vehicle back. */
+    val vehicleReturned: Boolean = false,
     /** Past-due figures of a saved renter, shown beside their name. */
     val rentStatus: RentStatus? = null,
     val status: RenterStatus = RenterStatus.ACTIVE,
@@ -97,6 +102,7 @@ class RenterFormViewModel(
     private suspend fun load(renterId: Long) {
         val existing = repository.getRenter(renterId)
         val rentCredit = paymentRepository.observeRentCredits().first()[renterId] ?: 0
+        val history = repository.history(renterId)
         _state.update { current ->
             if (existing == null) {
                 current.copy(isLoading = false, notFound = true)
@@ -119,6 +125,8 @@ class RenterFormViewModel(
                     residualValue = renter.residualValuePaise?.let(Money::toInputText).orEmpty(),
                     pending = renter.pendingPaise.takeIf { it > 0 }?.let(Money::toInputText).orEmpty(),
                     challans = renter.pendingChallans.takeIf { it > 0 }?.toString().orEmpty(),
+                    history = history,
+                    vehicleReturned = existing.hasReturnedVehicle,
                     rentStatus = RentLedger.status(
                         renter.startDate,
                         renter.endDate,

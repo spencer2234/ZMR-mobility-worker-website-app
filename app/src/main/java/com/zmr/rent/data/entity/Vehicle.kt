@@ -43,11 +43,15 @@ data class Vehicle(
     }
 }
 
-/** A renter together with the one vehicle linked to them. */
+/** A renter together with their vehicle. */
 data class RenterWithVehicle(
     @Embedded val renter: Renter,
+    /** The vehicle they have now, or the last one they had if they gave it back. */
     @Embedded(prefix = "vehicle_") val vehicle: Vehicle,
-)
+) {
+    /** True when the renter has given [vehicle] back; it may now be rented to someone else. */
+    val hasReturnedVehicle: Boolean get() = vehicle.renterId != renter.id
+}
 
 /** A vehicle for the inventory list, with the name of whoever is renting it. */
 data class VehicleWithRenter(

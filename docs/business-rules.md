@@ -14,6 +14,14 @@ when one is answered, update this file and the code together.
 - Phone numbers are 10-digit Indian mobile numbers starting with 6, 7, 8 or 9.
 - Customers are **never deleted**. One who leaves is put **on hold** with a reason such as
   "Returned".
+- **Returning a vehicle:** saving a customer as **On hold → Returned** gives their vehicle back
+  to the inventory, free for another customer. The rental (vehicle, from and to dates, who
+  recorded it) is kept in the customer's **Vehicle history**, and their rent stops on the return
+  day: their end date if it has passed, otherwise the day it is saved. The customer stays in the
+  Renters list, marked Returned, so rent they still owe can be collected.
+- **Renting again:** a returned customer saved as Active with a free vehicle number rents again.
+  After a long break, register them as a new customer instead, so rent starts fresh (rent is
+  worked out from the start date).
 - **Six documents**, all optional: photograph, driving licence, ID proof, address proof, and a
   parent's ID and address proof. ID and address proofs can be chosen from the official lists
   (PAN, voter ID, passport, utility bills and so on). Aadhaar is accepted **as a masked copy

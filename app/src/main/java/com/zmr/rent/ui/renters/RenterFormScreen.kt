@@ -164,6 +164,7 @@ private fun RenterForm(
                 imeAction = ImeAction.Next,
             ),
         )
+        if (state.vehicleReturned) NoteText(stringResource(R.string.returned_note))
         FormTextField(
             value = state.rcNumber,
             onValueChange = viewModel::onRcNumberChange,
@@ -256,7 +257,12 @@ private fun RenterForm(
             if (RenterFieldError.HOLD_REASON_REQUIRED in state.errors) {
                 ErrorText(R.string.error_hold_reason_required)
             }
+            if (state.holdReason == HoldReason.RETURNED && !state.vehicleReturned && state.vehicleNumber.isNotEmpty()) {
+                NoteText(stringResource(R.string.return_hint, state.vehicleNumber))
+            }
         }
+
+        if (state.history.isNotEmpty()) VehicleHistory(state)
 
         if (state.saveFailed) ErrorText(R.string.error_save_failed)
 
@@ -295,6 +301,24 @@ private fun RupeesField(value: String, @StringRes labelRes: Int, onChange: (Stri
     )
 }
 
+
+/** The vehicles this renter has had: the current one first (if any), then those given back. */
+@Composable
+private fun VehicleHistory(state: RenterFormState) {
+    SectionLabel(R.string.vehicle_history_title)
+    if (!state.vehicleReturned) {
+        val since = maxOf(state.history.first().toDate, state.startDate).format(DATE)
+        NoteText(stringResource(R.string.renter_dates_line, "${state.vehicleNumber}: $since", stringResource(R.string.vehicle_history_now)))
+    }
+    state.history.forEach { rental ->
+        NoteText(stringResource(R.string.renter_dates_line, "${rental.vehicleNumber}: ${rental.fromDate.format(DATE)}", rental.toDate.format(DATE)))
+    }
+}
+
+@Composable
+private fun NoteText(text: String) {
+    Text(text, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+}
 
 @Composable
 private fun SectionLabel(@StringRes textRes: Int) {

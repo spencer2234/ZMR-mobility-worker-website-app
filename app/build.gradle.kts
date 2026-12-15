@@ -17,8 +17,8 @@ android {
         // Android 16. Raise it only after testing the app on the newer Android version.
         targetSdk = 36
         // Raise versionCode for every APK sent out, or phones will not install it as an update.
-        versionCode = 2
-        versionName = "1.0.0"
+        versionCode = 3
+        versionName = "1.1.0"
     }
 
     // The release key and its passwords live in keystore.properties, which is not in git.

@@ -36,6 +36,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.zmr.rent.AppContainer
 import com.zmr.rent.R
+import com.zmr.rent.data.entity.RenterStatus
 import com.zmr.rent.data.entity.RenterWithVehicle
 import com.zmr.rent.domain.IndianPhone
 import com.zmr.rent.domain.Money
@@ -46,7 +47,8 @@ import com.zmr.rent.ui.labelRes
 import com.zmr.rent.ui.shortLabelRes
 import java.time.format.DateTimeFormatter
 
-private val DATE: DateTimeFormatter = DateTimeFormatter.ofPattern("dd-MM-yyyy")
+/** How dates are shown on renter screens. */
+internal val DATE: DateTimeFormatter = DateTimeFormatter.ofPattern("dd-MM-yyyy")
 
 /**
  * Renters: everyone currently using a vehicle, with their dates, plate and RC number. Searchable;
@@ -158,8 +160,15 @@ private fun RenterCard(item: RenterWithVehicle, pastDuePaise: Long?, onClick: ()
             Spacer(Modifier.height(4.dp))
             val vehicle = item.vehicle
             Text(
-                text = if (vehicle.rcNumber.isEmpty()) vehicle.vehicleNumber
-                else stringResource(R.string.renter_vehicle_line, vehicle.vehicleNumber, vehicle.rcNumber),
+                text = when {
+                    renter.status == RenterStatus.ON_HOLD -> stringResource(
+                        R.string.renter_vehicle_on_hold,
+                        vehicle.vehicleNumber,
+                        stringResource(renter.holdReason?.labelRes() ?: RenterStatus.ON_HOLD.labelRes()),
+                    )
+                    vehicle.rcNumber.isEmpty() -> vehicle.vehicleNumber
+                    else -> stringResource(R.string.renter_vehicle_line, vehicle.vehicleNumber, vehicle.rcNumber)
+                },
                 style = MaterialTheme.typography.titleMedium,
             )
             Text(IndianPhone.format(renter.phone), style = MaterialTheme.typography.bodyLarge)

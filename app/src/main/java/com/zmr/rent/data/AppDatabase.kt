@@ -11,6 +11,7 @@ import com.zmr.rent.data.dao.RenterDao
 import com.zmr.rent.data.dao.SettingsDao
 import com.zmr.rent.data.dao.UserDao
 import com.zmr.rent.data.entity.Payment
+import com.zmr.rent.data.entity.RentalHistory
 import com.zmr.rent.data.entity.Renter
 import com.zmr.rent.data.entity.RenterDocument
 import com.zmr.rent.data.entity.ReportSubmission
@@ -28,9 +29,9 @@ import com.zmr.rent.data.entity.Vehicle
 @Database(
     entities = [
         Renter::class, Vehicle::class, User::class, Payment::class, Setting::class, TeamMember::class,
-        RenterDocument::class, ReportSubmission::class,
+        RenterDocument::class, ReportSubmission::class, RentalHistory::class,
     ],
-    version = 6,
+    version = 7,
     exportSchema = true,
 )
 @TypeConverters(Converters::class)

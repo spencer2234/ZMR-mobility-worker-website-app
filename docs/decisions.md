@@ -119,6 +119,12 @@ registered with that number plate; the renter then takes that vehicle (and its R
 Switching a renter to another free vehicle sends the old one back to the inventory. A vehicle
 rented to someone else is refused. Each renter has an optional agreed return date.
 
+**A return frees the vehicle and is kept as history.** Saving a renter as on hold with the reason
+Returned unlinks the vehicle and writes a `rental_history` row (vehicle, from, to, who). The
+renter is still shown with the last vehicle they had, so payments of rent still owed keep
+pointing at it; no column changed and payments did not need a migration. Rent stops on the
+return day by setting the renter's end date.
+
 ## ZMR's rental sheet
 
 **The Excel's first sheet copies ZMR's columns and order.** A row above the table says whose data

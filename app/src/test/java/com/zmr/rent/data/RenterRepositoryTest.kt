@@ -177,4 +177,73 @@ class RenterRepositoryTest {
         val inventory = repository.observeInventory().first().associate { it.vehicle.vehicleNumber to it.renterName }
         assertEquals(mapOf("DL1SAB1234" to null, "UP16ER0042" to "Ramesh Kumar"), inventory)
     }
+
+    private fun returned(start: LocalDate = LocalDate.of(2026, 10, 1)) =
+        renterDetails(startDate = start).copy(status = RenterStatus.ON_HOLD, holdReason = HoldReason.RETURNED)
+
+    @Test
+    fun `a returned vehicle goes back to the inventory and the rental is kept in the history`() = runTest {
+        val id = (repository.addRenter(renterDetails(startDate = LocalDate.of(2026, 10, 1))) as SaveRenterResult.Saved).renterId
+
+        // Today is 12 October in India.
+        assertTrue(repository.updateRenter(id, returned()) is SaveRenterResult.Saved)
+
+        val saved = repository.getRenter(id)!!
+        assertTrue(saved.hasReturnedVehicle)
+        assertEquals("DL1SAB1234", saved.vehicle.vehicleNumber)
+        assertEquals(LocalDate.of(2026, 10, 12), saved.renter.endDate) // rent stops on the return day
+        val history = repository.history(id).single()
+        assertEquals("DL1SAB1234", history.vehicleNumber)
+        assertEquals(LocalDate.of(2026, 10, 1), history.fromDate)
+        assertEquals(LocalDate.of(2026, 10, 12), history.toDate)
+        assertEquals("Imran", history.recordedBy)
+        assertNull(repository.observeInventory().first().single().renterName)
+
+        // The vehicle can now be rented to someone else, and the first renter is still listed.
+        assertTrue(repository.addRenter(renterDetails(name = "Suresh Yadav")) is SaveRenterResult.Saved)
+        assertEquals(listOf("Ramesh Kumar", "Suresh Yadav"), repository.observeRenters().first().map { it.renter.name })
+        assertEquals("Suresh Yadav", repository.observeInventory().first().single().renterName)
+    }
+
+    @Test
+    fun `a return on an end date already passed uses that date`() = runTest {
+        val id = (repository.addRenter(renterDetails(startDate = LocalDate.of(2026, 10, 1))) as SaveRenterResult.Saved).renterId
+
+        repository.updateRenter(id, returned().copy(endDate = LocalDate.of(2026, 10, 8)))
+
+        assertEquals(LocalDate.of(2026, 10, 8), repository.history(id).single().toDate)
+        assertEquals(LocalDate.of(2026, 10, 8), repository.getRenter(id)!!.renter.endDate)
+    }
+
+    @Test
+    fun `a returned renter can be edited after their vehicle went to someone else`() = runTest {
+        val id = (repository.addRenter(renterDetails(startDate = LocalDate.of(2026, 10, 1))) as SaveRenterResult.Saved).renterId
+        repository.updateRenter(id, returned())
+        add(name = "Suresh Yadav")
+
+        val result = repository.updateRenter(id, returned().copy(name = "Ramesh K", endDate = LocalDate.of(2026, 10, 12)))
+
+        assertTrue(result is SaveRenterResult.Saved)
+        assertEquals("Ramesh K", repository.getRenter(id)!!.renter.name)
+        assertEquals(1, repository.history(id).size)
+        assertEquals("Suresh Yadav", repository.observeInventory().first().single().renterName)
+    }
+
+    @Test
+    fun `a returned renter renting again gets a free vehicle and their end date is cleared`() = runTest {
+        val id = (repository.addRenter(renterDetails(startDate = LocalDate.of(2026, 10, 1))) as SaveRenterResult.Saved).renterId
+        repository.updateRenter(id, returned())
+        add(name = "Suresh Yadav")
+
+        // Their old vehicle is taken now.
+        val again = renterDetails(startDate = LocalDate.of(2026, 10, 1)).copy(endDate = LocalDate.of(2026, 10, 12))
+        assertEquals(vehicleTaken, repository.updateRenter(id, again))
+
+        assertTrue(repository.updateRenter(id, again.copy(vehicleNumber = "DL1SCD5678")) is SaveRenterResult.Saved)
+        val saved = repository.getRenter(id)!!
+        assertFalse(saved.hasReturnedVehicle)
+        assertEquals("DL1SCD5678", saved.vehicle.vehicleNumber)
+        assertNull(saved.renter.endDate)
+        assertEquals(1, repository.history(id).size)
+    }
 }

@@ -31,7 +31,7 @@ flowchart LR
 
 ## Phone database
 
-Room (SQLite), version 6. Every version's layout is in `app/schemas/`; upgrades are in
+Room (SQLite), version 7. Every version's layout is in `app/schemas/`; upgrades are in
 `data/Migrations.kt`. Money is whole paise (`Long`).
 
 | Table | Holds |
@@ -43,6 +43,7 @@ Room (SQLite), version 6. Every version's layout is in `app/schemas/`; upgrades 
 | `users` | Accounts set up on this phone, with PIN hashes |
 | `team_members` | People this person has invited |
 | `report_submissions` | Excel files received from the team, for Weekly report status |
+| `rental_history` | Finished rentals: renter, vehicle, from and to dates, who recorded the return |
 | `settings` | UPI ID, bank details, first payment amounts, cities, download link |
 
 ## Settings
