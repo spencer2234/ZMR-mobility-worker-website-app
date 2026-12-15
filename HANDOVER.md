@@ -50,11 +50,11 @@ press **Run**. From a terminal:
 
 | Command | What it does |
 |---|---|
-| `./gradlew testDebugUnitTest` | Unit tests (110 in Version 1, 93 in Version 2), no phone needed |
+| `./gradlew testDebugUnitTest` | Unit tests (115 in Version 1, 99 in Version 2), no phone needed |
 | `./gradlew lintDebug` | Android lint |
 | `./gradlew installDebug` | Install a test build on the running emulator or phone |
 | `./gradlew assembleRelease` | Signed APK to send out (needs `keystore.properties`) |
-| `npm install`, then `npm run db:start` / `db:reset` / `db:test` / `db:stop` | Version 2 only: run the server on your computer with Docker Desktop, load test data, run the 18 database tests, stop it |
+| `npm install`, then `npm run db:start` / `db:reset` / `db:test` / `db:stop` | Version 2 only: run the server on your computer with Docker Desktop, load test data, run the 21 database tests, stop it |
 
 Step-by-step setup from a fresh computer: Version 1 [README.md](README.md); Version 2
 `ZMR-rent-cloud/docs/server-setup.md`.
@@ -126,7 +126,7 @@ Sent **separately and privately**, never by email or in a repository:
 | Renter onboarding (customer, vehicle, dates, rent) | Done | Done |
 | KYC documents | Partly: six documents collected; nothing is verified | Partly: same, uploaded to the server |
 | Vehicle assignment and inventory by city | Done | Done |
-| Returning a vehicle and renting it to someone else, with each customer's vehicle history | Done | Not started |
+| Returning a vehicle and renting it to someone else, with each customer's vehicle history | Done | Done |
 | Rent schedule and dues (weekly rent day, past due) | Done | Done |
 | Late fees | Not started (not yet decided by ZMR) | Not started |
 | Payment collection: UPI QR, bank transfer, cash | Done | Done |
@@ -156,7 +156,7 @@ All fixes are on `main` in the repositories.
 | "Continue as guest" was in release builds | V1, 25 Nov: test builds only |
 | A lost invite could not be sent again, and a forgotten PIN could not be reset | V1, 25 Nov: adding the same person again sends a new invite and resets the PIN |
 | Upper management could not add a new city on the server | V2, 14 Dec, with tests |
-| A returned vehicle could not be rented to someone else | V1, 15 Dec: saving a customer as Returned frees the vehicle and keeps the rental in their vehicle history |
+| A returned vehicle could not be rented to someone else | V1 and V2, 15 Dec: saving a customer as Returned frees the vehicle and keeps the rental in their vehicle history |
 
 ## 8. Open bugs and limits
 
@@ -187,7 +187,7 @@ All fixes are on `main` in the repositories.
 Version 2 has been tested end to end against a test server: an employee in Delhi registered a
 customer with a photo and payments; with no signal, a payment waited and uploaded by itself
 later; an employee in Lucknow could not see the Delhi customer; upper management saw it,
-created a manager login, and the new manager had to choose a password. 18 database tests check
+created a manager login, and the new manager had to choose a password. 21 database tests check
 who can see and change what, and that payments can never be edited.
 
 To use it for real:
