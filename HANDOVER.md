@@ -8,7 +8,7 @@ accounts, secrets, documentation, feature status, and bugs.
 
 | | Version 1: ZMR Rent Local | Version 2: ZMR Rent Cloud |
 |---|---|---|
-| Status | **Released, 1.0.0.** Ready to use | **Built and tested on a test server.** Not yet online |
+| Status | **Released, 1.0.0.** Ready to use. Version 1.1.0 (vehicle returns) is in the code, ready to build | **Built and tested on a test server.** Not yet online |
 | Where the data lives | On each phone only | On a Supabase server in India; phones keep a copy |
 | Logins | Invite link sent by a manager, then a 4-digit PIN | Email and password, created by a manager in the app |
 | Reports | Excel files sent up by WhatsApp or email | Live on the server; Excel export for anyone who wants a file |
@@ -30,13 +30,13 @@ and WorkManager for background sync. There is no web front end and no separate a
 
 | Repository | What it holds | Default branch | Other branches | Tags |
 |---|---|---|---|---|
-| `ZMR-mobility-worker-website-app` | Version 1: Android app, invite page source, docs | `main` | `feature/rent-tracker-v0.1`: fully merged into `main`, can be deleted | `v1.0.0`, `v1.0-handover` |
+| `ZMR-mobility-worker-website-app` | Version 1: Android app, invite page source, docs | `main` | `feature/rent-tracker-v0.1`: fully merged into `main`, can be deleted | `v1.0.0`, `v1.0-handover`, `v1.1-handover` (latest) |
 | `ZMR-rent-cloud` | Version 2: Android app and the server (`supabase/` folder) | `main` | none | `v2.0-handover` |
 | `zmr-rent` (public) | The static web page invite links open, on GitHub Pages. Holds no personal data | `main` | none | |
 
-- Today the repositories are under the intern's GitHub account (`spencer2234`). They are being
-  transferred to the **ZMR-Mobility** organisation, with full history (see the checklist,
-  section 9).
+- Today the repositories are under the intern's GitHub account (`spencer2234`), all with full
+  history. They are being transferred to the **ZMR-Mobility** organisation (section 9); GitHub
+  keeps redirecting the old addresses afterwards.
 - There is no unfinished or experimental work on any branch. Everything is on `main`.
 - No private packages and no git submodules. Every library comes from Google's and Maven's
   public repositories, with versions in `gradle/libs.versions.toml`.
@@ -88,7 +88,7 @@ Sent **separately and privately**, never by email or in a repository:
 | Key store password and key password | The passwords for that key | Needed for every release build. Sent by a different channel from the key file |
 | `upper_management.txt` | Upper management's names, contact details and PIN hashes, built into the Version 1 APK | Without it a build has no upper management accounts ([docs/upper-management.md](docs/upper-management.md)) |
 | Upper management's PINs | The PINs that file was made with | Given to each person privately, with the setup guide |
-| `ZMR-Rent.apk`, `ZMR-Rent-Staff.apk` | Version 1.0.0 with and without upper management built in | The first is for upper management only; the second is safe for all staff |
+| `ZMR-Rent.apk`, `ZMR-Rent-Staff.apk` | Version 1.0.0 with and without upper management built in. Build 1.1.0 from `main` to give phones vehicle returns ([docs/release-v1.md](docs/release-v1.md)) | The first is for upper management only; the second is safe for all staff |
 | `ZMR-Rent-Setup-Guide-Upper-Management.docx` | First-time steps for upper management | Send with each person's PIN |
 
 - **Production settings:** Version 2 needs two values (server address and public key, see
@@ -173,8 +173,9 @@ All fixes are on `main` in the repositories.
 ## 9. Handover checklist
 
 - [ ] Transfer `ZMR-mobility-worker-website-app`, `ZMR-rent-cloud` and `zmr-rent` to the
-      ZMR-Mobility GitHub organisation (repository **Settings → Danger Zone → Transfer**, then an
-      organisation owner accepts). History, branches and tags move with them.
+      ZMR-Mobility GitHub organisation (repository **Settings → General → Danger Zone → Transfer
+      ownership**). History, branches, tags, issues and settings move with them. Afterwards an
+      organisation owner checks who has access, and removes the intern's access when ready.
 - [ ] Send the `release-key` folder, `upper_management.txt`, the APKs and the setup guide through
       a private shared folder, and the key passwords by a different channel.
 - [ ] Upload the APK to a ZMR Drive and update **App download link** in Company settings; update
