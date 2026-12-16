@@ -26,10 +26,8 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -43,10 +41,8 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.zmr.rent.AppContainer
 import com.zmr.rent.R
-import com.zmr.rent.data.entity.Payment
 import com.zmr.rent.data.entity.PaymentMethod
 import com.zmr.rent.data.repository.PaymentError
-import com.zmr.rent.domain.IndiaTime
 import com.zmr.rent.domain.Money
 import com.zmr.rent.domain.PaymentSettings
 import com.zmr.rent.ui.components.BigButton
@@ -56,8 +52,6 @@ import com.zmr.rent.ui.components.FormTextField
 import com.zmr.rent.ui.components.Loading
 import com.zmr.rent.ui.components.ZmrTopBar
 import com.zmr.rent.ui.labelRes
-import java.time.Instant
-import java.time.format.DateTimeFormatter
 
 /**
  * First payment for a renter: shows what to collect, a UPI QR code or ZMR's bank details for
@@ -106,7 +100,14 @@ fun InitialPaymentScreen(container: AppContainer, renterId: Long, onDone: () -> 
                 Text(renter.vehicle.vehicleNumber, style = MaterialTheme.typography.titleMedium)
 
                 if (!forRent && state.recorded.isNotEmpty()) {
-                    AlreadyRecorded(state.recorded, onDone)
+                    Text(stringResource(R.string.payment_already_recorded), style = MaterialTheme.typography.bodyLarge)
+                    PaymentHistory(state.recorded, viewModel::startCorrection)
+                    BigButton(
+                        label = stringResource(R.string.action_done),
+                        icon = painterResource(R.drawable.ic_check),
+                        onClick = onDone,
+                        modifier = Modifier.padding(top = 8.dp),
+                    )
                 } else {
                     if (forRent) {
                         FormTextField(
@@ -121,9 +122,27 @@ fun InitialPaymentScreen(container: AppContainer, renterId: Long, onDone: () -> 
                         AmountsCard(state.settings)
                     }
                     PaymentForm(state, viewModel, onCollectLater = onDone)
+                    if (forRent && state.payments.isNotEmpty()) {
+                        Text(
+                            stringResource(R.string.payments_recorded_title),
+                            style = MaterialTheme.typography.titleMedium,
+                            modifier = Modifier.padding(top = 12.dp),
+                        )
+                        PaymentHistory(state.payments, viewModel::startCorrection)
+                    }
                 }
             }
         }
+    }
+
+    state.correction?.let { correction ->
+        CorrectionDialog(
+            form = correction,
+            onAmountChange = viewModel::onCorrectionAmountChange,
+            onReasonChange = viewModel::onCorrectionReasonChange,
+            onSave = viewModel::saveCorrection,
+            onCancel = viewModel::cancelCorrection,
+        )
     }
 }
 
@@ -274,48 +293,6 @@ private fun BankLine(@StringRes labelRes: Int, value: String) {
         )
         Text(value, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
     }
-}
-
-@Composable
-private fun AlreadyRecorded(payments: List<Payment>, onDone: () -> Unit) {
-    val locale = LocalConfiguration.current.locales[0]
-    val formatter = remember(locale) { DateTimeFormatter.ofPattern("d MMM yyyy, HH:mm", locale) }
-    Text(stringResource(R.string.payment_already_recorded), style = MaterialTheme.typography.bodyLarge)
-    payments.forEach { payment ->
-        Surface(
-            shape = RoundedCornerShape(16.dp),
-            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-            modifier = Modifier.fillMaxWidth(),
-        ) {
-            Column(modifier = Modifier.padding(16.dp)) {
-                Text(
-                    text = stringResource(
-                        R.string.payment_recorded_line,
-                        stringResource(payment.type.labelRes()),
-                        Money.format(payment.amountPaise),
-                        stringResource(payment.method.labelRes()),
-                    ),
-                    style = MaterialTheme.typography.titleMedium,
-                )
-                Text(
-                    text = stringResource(
-                        R.string.payment_recorded_detail,
-                        payment.reference,
-                        payment.enteredBy,
-                        Instant.ofEpochMilli(payment.enteredAt).atZone(IndiaTime.ZONE).format(formatter),
-                    ),
-                    style = MaterialTheme.typography.bodyLarge,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
-        }
-    }
-    BigButton(
-        label = stringResource(R.string.action_done),
-        icon = painterResource(R.drawable.ic_check),
-        onClick = onDone,
-        modifier = Modifier.padding(top = 8.dp),
-    )
 }
 
 @Composable

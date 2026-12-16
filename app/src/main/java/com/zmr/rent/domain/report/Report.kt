@@ -78,6 +78,8 @@ data class PaymentRow(
     val method: PaymentMethod,
     val reference: String,
     val enteredBy: String,
+    /** Empty for a payment; for a correction, which payment it corrects and why. */
+    val correction: String = "",
 )
 
 /** A team member who should have sent a report; listed as missing if they did not. */

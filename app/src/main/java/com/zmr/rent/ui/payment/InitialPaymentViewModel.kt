@@ -3,10 +3,11 @@ package com.zmr.rent.ui.payment
 import android.database.sqlite.SQLiteException
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.zmr.rent.data.entity.Payment
+import com.zmr.rent.data.entity.PaymentLine
 import com.zmr.rent.data.entity.PaymentMethod
 import com.zmr.rent.data.entity.PaymentType
 import com.zmr.rent.data.entity.RenterWithVehicle
+import com.zmr.rent.data.repository.CorrectPaymentResult
 import com.zmr.rent.data.repository.PaymentError
 import com.zmr.rent.data.repository.PaymentRepository
 import com.zmr.rent.data.repository.RecordPaymentResult
@@ -34,13 +35,25 @@ data class InitialPaymentForm(
     val saved: Boolean = false,
 )
 
+/** The Correct payment dialog, open while not null. */
+data class CorrectionForm(
+    val line: PaymentLine,
+    /** The correct rupees, as typed. */
+    val amount: String,
+    val reason: String = "",
+    val errors: Set<PaymentError> = emptySet(),
+    val isSaving: Boolean = false,
+    val saveFailed: Boolean = false,
+)
+
 data class InitialPaymentUiState(
     val isLoading: Boolean = true,
     val renter: RenterWithVehicle? = null,
     val settings: PaymentSettings = PaymentSettings(),
-    /** Deposit and advance rows already saved for this renter; empty until collected. */
-    val recorded: List<Payment> = emptyList(),
+    /** Every payment for this renter, newest first, with its corrections. */
+    val payments: List<PaymentLine> = emptyList(),
     val form: InitialPaymentForm = InitialPaymentForm(),
+    val correction: CorrectionForm? = null,
     /** True for a weekly-rent payment; false for the first payment (deposit and advance). */
     val forRent: Boolean = false,
 ) {
@@ -51,6 +64,10 @@ data class InitialPaymentUiState(
         } else {
             settings.initialTotalPaise
         }
+
+    /** Deposit and advance already saved for this renter; empty until collected. */
+    val recorded: List<PaymentLine>
+        get() = payments.filter { it.payment.type == PaymentType.DEPOSIT || it.payment.type == PaymentType.ADVANCE }
 
     val notFound: Boolean get() = !isLoading && renter == null
 
@@ -71,22 +88,62 @@ class InitialPaymentViewModel(
 ) : ViewModel() {
 
     private val form = MutableStateFlow(InitialPaymentForm())
+    private val correction = MutableStateFlow<CorrectionForm?>(null)
 
     val state: StateFlow<InitialPaymentUiState> = combine(
         flow { emit(renterRepository.getRenter(renterId)) },
         paymentRepository.observeSettings(),
         paymentRepository.observePayments(renterId),
         form,
-    ) { renter, settings, payments, form ->
+        correction,
+    ) { renter, settings, payments, form, correction ->
         InitialPaymentUiState(
             isLoading = false,
             renter = renter,
             settings = settings,
-            recorded = payments.filter { it.type == PaymentType.DEPOSIT || it.type == PaymentType.ADVANCE },
+            payments = PaymentLine.of(payments).reversed(),
             form = form,
+            correction = correction,
             forRent = forRent,
         )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), InitialPaymentUiState(forRent = forRent))
+
+    fun startCorrection(line: PaymentLine) {
+        correction.value = CorrectionForm(line, amount = Money.toInputText(line.amountPaise))
+    }
+
+    fun cancelCorrection() {
+        if (correction.value?.isSaving != true) correction.value = null
+    }
+
+    fun onCorrectionAmountChange(value: String) = correction.update {
+        it?.copy(
+            amount = value.filter { char -> char in '0'..'9' }.take(6),
+            errors = it.errors - PaymentError.AMOUNT_INVALID - PaymentError.AMOUNT_UNCHANGED,
+        )
+    }
+
+    fun onCorrectionReasonChange(value: String) = correction.update {
+        it?.copy(reason = value.take(PaymentRepository.MAX_REASON_LENGTH), errors = it.errors - PaymentError.REASON_REQUIRED)
+    }
+
+    fun saveCorrection() {
+        val current = correction.value ?: return
+        if (current.isSaving) return
+        correction.value = current.copy(isSaving = true, saveFailed = false)
+        viewModelScope.launch {
+            val result = try {
+                paymentRepository.correctPayment(current.line.payment.id, Money.parseRupees(current.amount) ?: -1, current.reason)
+            } catch (e: SQLiteException) {
+                null
+            }
+            correction.value = when (result) {
+                CorrectPaymentResult.Saved, CorrectPaymentResult.NotFound -> null
+                is CorrectPaymentResult.Invalid -> current.copy(errors = result.errors)
+                null -> current.copy(saveFailed = true)
+            }
+        }
+    }
 
     fun onMethodChange(method: PaymentMethod) = form.update {
         // A UPI reference is not a cash receipt number, so start again when the method changes.

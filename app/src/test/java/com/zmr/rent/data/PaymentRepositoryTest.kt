@@ -4,8 +4,10 @@ import android.database.sqlite.SQLiteConstraintException
 import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.zmr.rent.data.entity.PaymentLine
 import com.zmr.rent.data.entity.PaymentMethod
 import com.zmr.rent.data.entity.PaymentType
+import com.zmr.rent.data.repository.CorrectPaymentResult
 import com.zmr.rent.data.repository.PaymentError
 import com.zmr.rent.data.repository.PaymentRepository
 import com.zmr.rent.data.repository.RecordPaymentResult
@@ -121,6 +123,59 @@ class PaymentRepositoryTest {
                 assertTrue(expected.message.orEmpty(), expected.message.orEmpty().contains("Payments cannot be"))
             }
         }
+        assertEquals(2, payments.observePayments(renterId).first().size)
+    }
+
+    @Test
+    fun `a wrong payment is corrected by a new row for the difference`() = runTest {
+        payments.recordRent(renterId, PaymentMethod.CASH, "R-2", 150_000)
+        val wrong = payments.observePayments(renterId).first().single()
+
+        assertEquals(CorrectPaymentResult.Saved, payments.correctPayment(wrong.id, 140_000, "  Typed 1500  "))
+
+        val rows = payments.observePayments(renterId).first()
+        assertEquals(listOf(150_000L, -10_000L), rows.map { it.amountPaise })
+        val correction = rows.last()
+        assertEquals(wrong.id, correction.correctsPaymentId)
+        assertEquals("Typed 1500", correction.correctionReason)
+        assertEquals(PaymentType.RENT, correction.type)
+        assertEquals("R-2", correction.reference)
+        assertEquals(140_000L, payments.observeRentCredits().first()[renterId])
+        assertEquals(listOf(140_000L), PaymentLine.of(rows).map { it.amountPaise })
+    }
+
+    @Test
+    fun `a payment can be corrected again or cancelled`() = runTest {
+        payments.recordRent(renterId, PaymentMethod.UPI, "412345678901", 150_000)
+        val id = payments.observePayments(renterId).first().single().id
+
+        payments.correctPayment(id, 145_000, "Wrong amount")
+        payments.correctPayment(id, 0, "Payment failed")
+
+        assertEquals(0L, payments.observeRentCredits().first()[renterId])
+        val line = PaymentLine.of(payments.observePayments(renterId).first()).single()
+        assertEquals(0L, line.amountPaise)
+        assertEquals(2, line.corrections.size)
+    }
+
+    @Test
+    fun `a correction needs a reason and a different amount`() = runTest {
+        payments.recordRent(renterId, PaymentMethod.CASH, "R-2", 140_000)
+        val rows = payments.observePayments(renterId).first()
+        val id = rows.single().id
+
+        assertEquals(
+            CorrectPaymentResult.Invalid(setOf(PaymentError.AMOUNT_UNCHANGED, PaymentError.REASON_REQUIRED)),
+            payments.correctPayment(id, 140_000, " "),
+        )
+        assertEquals(
+            CorrectPaymentResult.Invalid(setOf(PaymentError.AMOUNT_INVALID)),
+            payments.correctPayment(id, -1, "Wrong"),
+        )
+        assertEquals(CorrectPaymentResult.NotFound, payments.correctPayment(999, 0, "Wrong"))
+        payments.correctPayment(id, 100_000, "Wrong")
+        val correctionId = payments.observePayments(renterId).first().last().id
+        assertEquals(CorrectPaymentResult.NotFound, payments.correctPayment(correctionId, 0, "Wrong"))
         assertEquals(2, payments.observePayments(renterId).first().size)
     }
 

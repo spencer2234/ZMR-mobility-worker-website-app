@@ -49,6 +49,23 @@ data class Payment(
     /** Name of the app user who recorded the payment. */
     val enteredBy: String,
     val enteredAt: Long,
+    /** Set on a correction: the payment it corrects. Its amount is the difference (can be negative). */
     val correctsPaymentId: Long? = null,
     val correctionReason: String? = null,
 )
+
+/** A payment as staff see it: the amount after any corrections, and the corrections themselves. */
+data class PaymentLine(val payment: Payment, val amountPaise: Long, val corrections: List<Payment>) {
+    val isCorrected: Boolean get() = corrections.isNotEmpty()
+
+    companion object {
+        /** Groups a renter's ledger rows: each original payment with its corrections. */
+        fun of(payments: List<Payment>): List<PaymentLine> {
+            val corrections = payments.filter { it.correctsPaymentId != null }.groupBy { it.correctsPaymentId }
+            return payments.filter { it.correctsPaymentId == null }.map { payment ->
+                val own = corrections[payment.id].orEmpty()
+                PaymentLine(payment, payment.amountPaise + own.sumOf { it.amountPaise }, own)
+            }
+        }
+    }
+}

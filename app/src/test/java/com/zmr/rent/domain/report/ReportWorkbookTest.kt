@@ -46,6 +46,8 @@ class ReportWorkbookTest {
                 PaymentMethod.CASH, "R-17", name),
             PaymentRow(code, day.minusDays(1).atTime(9, 0), "Renter of $name", "DL1SAB1234", PaymentType.RENT, 140_000,
                 PaymentMethod.BANK_TRANSFER, "UTR99", name),
+            PaymentRow(code, day.minusDays(1).atTime(9, 30), "Renter of $name", "DL1SAB1234", PaymentType.RENT, -10_000,
+                PaymentMethod.BANK_TRANSFER, "UTR99", name, "Corrects the payment received 01-11-2026 09:00 (reference UTR99): Typed 1500"),
         ),
     )
 
@@ -102,7 +104,7 @@ class ReportWorkbookTest {
         assertEquals(listOf("Asha Singh", "Ravi Kumar", "Suresh Yadav"), team.sources.map { it.employeeName })
         assertEquals(day.atTime(18, 0), team.sources.single { it.employeeCode == "EMP-102" }.generatedAt)
         assertEquals(6, team.renters.size)
-        assertEquals(9, team.payments.size)
+        assertEquals(12, team.payments.size)
         assertEquals(listOf("Vikram Das"), team.missing.map { it.name })
         assertEquals("Suresh Yadav", team.preparedByName)
     }

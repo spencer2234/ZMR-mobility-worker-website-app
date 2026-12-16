@@ -211,6 +211,17 @@
     <string name="payment_already_recorded">पहला भुगतान पहले ही दर्ज हो चुका है।</string>
     <string name="payment_recorded_line">%1$s · %2$s · %3$s</string>
     <string name="payment_recorded_detail">रेफ़रेंस %1$s · %2$s ने दर्ज किया, %3$s</string>
+    <string name="payments_recorded_title">दर्ज भुगतान</string>
+    <string name="action_correct_payment">सुधारें</string>
+    <string name="correct_payment_title">भुगतान सुधारें</string>
+    <string name="correct_payment_body">%1$s दर्ज है। सही राशि लिखें, या 0 अगर पैसा नहीं मिला। गलत राशि इतिहास में बनी रहेगी।</string>
+    <string name="field_correct_amount">सही राशि</string>
+    <string name="field_correction_reason">क्या गलत है?</string>
+    <string name="action_save_correction">सुधार सेव करें</string>
+    <string name="error_reason_required">सुधार का कारण लिखें</string>
+    <string name="error_amount_unchanged">यही राशि पहले से दर्ज है</string>
+    <string name="payment_first_recorded">पहले %1$s दर्ज हुआ था</string>
+    <string name="payment_corrected_line">%2$s ने %1$s किया, %3$s: %4$s</string>
 
     <!-- Payment details (founder settings) -->
     <string name="action_settings">कंपनी सेटिंग्स</string>

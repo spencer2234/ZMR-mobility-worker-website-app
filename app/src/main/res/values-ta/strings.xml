@@ -184,6 +184,17 @@
     <string name="payment_already_recorded">முதல் கட்டணம் ஏற்கனவே பதிவு செய்யப்பட்டுள்ளது.</string>
     <string name="payment_recorded_line">%1$s · %2$s · %3$s</string>
     <string name="payment_recorded_detail">குறிப்பு %1$s · பதிவு செய்தவர் %2$s, %3$s</string>
+    <string name="payments_recorded_title">பதிவு செய்த கட்டணங்கள்</string>
+    <string name="action_correct_payment">திருத்து</string>
+    <string name="correct_payment_title">கட்டணத்தைத் திருத்து</string>
+    <string name="correct_payment_body">%1$s என பதிவாகியுள்ளது. சரியான தொகையை உள்ளிடவும், பணம் வரவில்லை என்றால் 0. தவறான தொகை வரலாற்றில் இருக்கும்.</string>
+    <string name="field_correct_amount">சரியான தொகை</string>
+    <string name="field_correction_reason">என்ன தவறு?</string>
+    <string name="action_save_correction">திருத்தத்தைச் சேமி</string>
+    <string name="error_reason_required">திருத்தத்திற்கான காரணத்தை எழுதவும்</string>
+    <string name="error_amount_unchanged">இந்தத் தொகை ஏற்கனவே பதிவாகியுள்ளது</string>
+    <string name="payment_first_recorded">முதலில் %1$s என பதிவானது</string>
+    <string name="payment_corrected_line">%2$s %1$s ஆக திருத்தினார், %3$s: %4$s</string>
     <string name="action_settings">நிறுவன அமைப்புகள்</string>
     <string name="settings_title">நிறுவன அமைப்புகள்</string>
     <string name="settings_intro">வாடகைதாரர்கள் பணம் அனுப்பும் இடம், முதல் கட்டணத் தொகைகள், மற்றும் அழைப்புகளில் அனுப்பப்படும் இணைப்புகள்.</string>

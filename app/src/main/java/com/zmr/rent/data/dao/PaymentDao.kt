@@ -35,6 +35,10 @@ interface PaymentDao {
     @Query("SELECT renterId, SUM(amountPaise) AS paise FROM payments WHERE type IN ('RENT', 'ADVANCE') GROUP BY renterId")
     fun observeRentCredits(): Flow<List<RentCredit>>
 
+    /** A payment and the corrections made to it. */
+    @Query("SELECT * FROM payments WHERE id = :paymentId OR correctsPaymentId = :paymentId ORDER BY id")
+    suspend fun getWithCorrections(paymentId: Long): List<Payment>
+
     @Query("SELECT COUNT(*) FROM payments WHERE renterId = :renterId AND type IN ('DEPOSIT', 'ADVANCE')")
     suspend fun countInitialPayments(renterId: Long): Int
 

@@ -7,6 +7,7 @@ import com.zmr.rent.data.dao.DocumentDao
 import com.zmr.rent.data.dao.PaymentDao
 import com.zmr.rent.data.dao.RenterDao
 import com.zmr.rent.data.dao.UserDao
+import com.zmr.rent.data.entity.Payment
 import com.zmr.rent.data.entity.PaymentType
 import com.zmr.rent.data.entity.ReportSubmission
 import com.zmr.rent.data.entity.UserRole
@@ -32,10 +33,13 @@ import java.time.Instant
 import java.time.DayOfWeek
 import java.time.LocalDate
 import java.time.LocalDateTime
+import java.time.format.DateTimeFormatter
 import java.time.temporal.ChronoUnit
 import java.time.temporal.TemporalAdjusters
 import java.util.zip.ZipEntry
 import java.util.zip.ZipOutputStream
+
+private val CORRECTED_DATE: DateTimeFormatter = DateTimeFormatter.ofPattern("dd-MM-yyyy HH:mm")
 
 sealed interface ReadReportResult {
     data class Read(val report: Report, val fileName: String) : ReadReportResult
@@ -92,6 +96,8 @@ class ReportRepository(
         val renters = renterDao.getAll().filter { it.renter.createdBy == me.name }.map { item ->
             val paid = paymentsByRenter[item.renter.id].orEmpty()
             val deposits = paid.filter { it.type == PaymentType.DEPOSIT }
+            // Corrections change totals but are not money received, so they do not set dates.
+            val received = paid.filter { it.correctsPaymentId == null }
             val rent = RentLedger.status(
                 startDate = item.renter.startDate,
                 endDate = item.renter.endDate,
@@ -119,9 +125,9 @@ class ReportRepository(
                 endDate = item.renter.endDate,
                 residualValuePaise = item.renter.residualValuePaise,
                 depositPaise = deposits.sumOf { it.amountPaise },
-                depositDate = deposits.minOfOrNull { it.receivedAt }?.let(::day),
+                depositDate = received.filter { it.type == PaymentType.DEPOSIT }.minOfOrNull { it.receivedAt }?.let(::day),
                 expectedDate = rent.expectedDate,
-                lastPaymentDate = paid.maxOfOrNull { it.receivedAt }?.let(::day),
+                lastPaymentDate = received.maxOfOrNull { it.receivedAt }?.let(::day),
                 dueDate = rent.dueDate,
                 delayDays = rent.delayDays,
                 totalCashPaise = paid.sumOf { it.amountPaise },
@@ -133,6 +139,12 @@ class ReportRepository(
                     }
                 },
             )
+        }
+        val byId = allPayments.associate { it.payment.id to it.payment }
+        fun correction(payment: Payment): String {
+            val original = payment.correctsPaymentId?.let(byId::get) ?: return ""
+            val received = Instant.ofEpochMilli(original.receivedAt).atZone(IndiaTime.ZONE).format(CORRECTED_DATE)
+            return "Corrects the payment received $received (reference ${original.reference}): ${payment.correctionReason.orEmpty()}"
         }
         val payments = allPayments.filter { it.payment.enteredBy == me.name }.map { item ->
             PaymentRow(
@@ -146,6 +158,7 @@ class ReportRepository(
                 method = item.payment.method,
                 reference = item.payment.reference,
                 enteredBy = item.payment.enteredBy,
+                correction = correction(item.payment),
             )
         }
         return Report(

@@ -8,7 +8,7 @@ accounts, secrets, documentation, feature status, and bugs.
 
 | | Version 1: ZMR Rent Local | Version 2: ZMR Rent Cloud |
 |---|---|---|
-| Status | **Released, 1.0.0.** Ready to use. Version 1.1.0 (vehicle returns) is in the code, ready to build | **Built and tested on a test server.** Not yet online |
+| Status | **Released, 1.0.0.** Ready to use. Version 1.1.0 (vehicle returns and payment corrections) is in the code, ready to build | **Built and tested on a test server.** Not yet online |
 | Where the data lives | On each phone only | On a Supabase server in India; phones keep a copy |
 | Logins | Invite link sent by a manager, then a 4-digit PIN | Email and password, created by a manager in the app |
 | Reports | Excel files sent up by WhatsApp or email | Live on the server; Excel export for anyone who wants a file |
@@ -88,7 +88,7 @@ Sent **separately and privately**, never by email or in a repository:
 | Key store password and key password | The passwords for that key | Needed for every release build. Sent by a different channel from the key file |
 | `upper_management.txt` | Upper management's names, contact details and PIN hashes, built into the Version 1 APK | Without it a build has no upper management accounts ([docs/upper-management.md](docs/upper-management.md)) |
 | Upper management's PINs | The PINs that file was made with | Given to each person privately, with the setup guide |
-| `ZMR-Rent.apk`, `ZMR-Rent-Staff.apk` | Version 1.0.0 with and without upper management built in. Build 1.1.0 from `main` to give phones vehicle returns ([docs/release-v1.md](docs/release-v1.md)) | The first is for upper management only; the second is safe for all staff |
+| `ZMR-Rent.apk`, `ZMR-Rent-Staff.apk` | Version 1.0.0 with and without upper management built in. Build 1.1.0 from `main` to give phones vehicle returns and payment corrections ([docs/release-v1.md](docs/release-v1.md)) | The first is for upper management only; the second is safe for all staff |
 | `ZMR-Rent-Setup-Guide-Upper-Management.docx` | First-time steps for upper management | Send with each person's PIN |
 
 - **Production settings:** Version 2 needs two values (server address and public key, see
@@ -131,7 +131,7 @@ Sent **separately and privately**, never by email or in a repository:
 | Late fees | Not started (not yet decided by ZMR) | Not started |
 | Payment collection: UPI QR, bank transfer, cash | Done | Done |
 | Payment receipts for renters | Not started | Not started |
-| Correcting a wrong payment | Not started | Not started |
+| Correcting a wrong payment | Done | Done |
 | Deposit refunds | Not started (not yet decided by ZMR) | Not started |
 | Automatic payment confirmation (gateway) | Not started; needs a gateway account | Not started |
 | Reminders and notifications | Not started | Not started |
@@ -144,7 +144,7 @@ Sent **separately and privately**, never by email or in a repository:
 | Moving Version 1 records into Version 2 | | Not started |
 | Server online for ZMR | | Not started; needs ZMR's Supabase account |
 
-## 7. Bugs fixed up to 15 December 2026
+## 7. Bugs fixed up to 16 December 2026
 
 All fixes are on `main` in the repositories.
 
@@ -157,12 +157,12 @@ All fixes are on `main` in the repositories.
 | A lost invite could not be sent again, and a forgotten PIN could not be reset | V1, 25 Nov: adding the same person again sends a new invite and resets the PIN |
 | Upper management could not add a new city on the server | V2, 14 Dec, with tests |
 | A returned vehicle could not be rented to someone else | V1 and V2, 15 Dec: saving a customer as Returned frees the vehicle and keeps the rental in their vehicle history |
+| A wrongly typed payment could not be corrected | V1 and V2, 16 Dec: each payment has a **Correct** button; the wrong amount stays in the history with who corrected it and why ([docs/business-rules.md](docs/business-rules.md), "Payments") |
 
 ## 8. Open bugs and limits
 
 | Problem | How to reproduce | Seriousness |
 |---|---|---|
-| A wrongly typed payment cannot be corrected | Record a rent payment with the wrong amount: there is no way to change or reverse it | Medium: past due stays wrong for that renter |
 | V2: a document added on another phone cannot be opened | Add a document on phone A; on phone B the customer shows it but cannot open it | Medium: it is safely stored on the server |
 | V2: the first "Create login" after a quiet period can say the server cannot be reached | Leave the server unused for a while, then add a login. Tapping again works and gives a new temporary password | Low |
 | V2: one login showed "Could not reach the server" while the server was running | Seen once in testing; could not be repeated | Low |

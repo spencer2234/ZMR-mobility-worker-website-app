@@ -228,6 +228,17 @@
     <string name="payment_recorded_line">%1$s · %2$s · %3$s</string>
     <!-- Example: "Reference 412345678901 · entered by Imran, 18 Oct 2026, 10:30" -->
     <string name="payment_recorded_detail">Reference %1$s · entered by %2$s, %3$s</string>
+    <string name="payments_recorded_title">Payments recorded</string>
+    <string name="action_correct_payment">Correct</string>
+    <string name="correct_payment_title">Correct payment</string>
+    <string name="correct_payment_body">Recorded as %1$s. Type the right amount, or 0 if no money was received. The wrong amount stays in the history.</string>
+    <string name="field_correct_amount">Correct amount</string>
+    <string name="field_correction_reason">Why is it wrong?</string>
+    <string name="action_save_correction">Save correction</string>
+    <string name="error_reason_required">Write why it is being corrected</string>
+    <string name="error_amount_unchanged">This is already the amount recorded</string>
+    <string name="payment_first_recorded">First recorded as %1$s</string>
+    <string name="payment_corrected_line">Corrected to %1$s by %2$s, %3$s: %4$s</string>
 
     <!-- Payment details (founder settings) -->
     <string name="action_settings">Company settings</string>

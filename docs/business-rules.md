@@ -68,8 +68,20 @@ when one is answered, update this file and the code together.
   - **Cash:** staff type a receipt number as the reference.
 - **The app cannot see whether money arrived.** There is no payment gateway, so staff check the
   renter's payment screen or ZMR's bank account before saving.
-- **Payments can never be changed or deleted**, on the phone or on the server. A correction
-  screen has not been built; the database already has a `corrects_payment_id` field for it.
+- **Payments can never be changed or deleted**, on the phone or on the server.
+- **Correcting a wrong payment.** On the Rent payment screen (and the First payment screen for
+  the deposit and advance), each payment has a **Correct** button. Staff type the right amount
+  (0 if no money was received) and why. The app adds a correction row for the difference, for
+  example −₹100 when ₹1,500 was typed instead of ₹1,400:
+  - the correction points at the wrong payment and keeps its type, method and reference;
+  - past due, totals and reports use the corrected amount;
+  - both rows stay in the history with who made them, when and why;
+  - a payment can be corrected again; a correction itself cannot be corrected;
+  - anyone who can record payments can correct them (in Version 1 each phone has only its own
+    records). ZMR may want to limit this to managers later.
+  - In the Excel report, a correction is a row in Payments with a negative or positive amount
+    and a **Correction** column saying which payment it fixes and why. It does not change the
+    renter's "Payment Received Date".
 - **No receipts** are sent to renters.
 - **Deposit refunds are not handled.** Whether and when the deposit is returned, and whether it
   can cover unpaid rent, is an open question.

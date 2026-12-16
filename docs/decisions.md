@@ -145,7 +145,10 @@ types the amount shown on screen, because unsigned merchant requests with an amo
 
 **Payments are an append-only ledger.** The payments table has no update or delete in code, and
 two SQLite triggers (`payments_no_update`, `payments_no_delete`) refuse them in the database
-itself. Corrections will be new rows pointing at the original (`correctsPaymentId`).
+itself. A correction is a new row pointing at the original (`correctsPaymentId`) whose amount is
+the difference between the right amount and what the payment adds up to so far. Storing the
+difference, rather than "cancel and enter again", means every existing sum (past due, report
+totals, deposits) is right without changes, and the person only types one number and a reason.
 
 **The first payment is two rows.** The deposit and the rent advance are saved as separate
 payments (types DEPOSIT and ADVANCE) with the same method and reference, so the daily report

@@ -54,7 +54,7 @@ object ReportWorkbook {
     )
     private val PAYMENT_COLUMNS = listOf(
         "Area", "Manager", "Employee", "Employee ID", "Received (IST)", "Renter", "Vehicle number", "Type",
-        "Amount (Rs)", "Method", "Reference", "Entered by",
+        "Amount (Rs)", "Method", "Reference", "Entered by", "Correction",
     )
     private val SOURCE_COLUMNS = listOf("Employee ID", "Employee", "Role", "Area", "Manager", "Report date", "Generated at")
     private val SUMMARY_COLUMNS = listOf(
@@ -202,9 +202,10 @@ object ReportWorkbook {
                 text(methodLabel(payment.method)),
                 text(payment.reference),
                 text(payment.enteredBy),
+                text(payment.correction),
             )
         }
-        return Sheet(PAYMENTS, rows, columnWidths = listOf(14, 16, 16, 12, 17, 20, 15, 10, 13, 14, 18, 14), frozenRows = 1)
+        return Sheet(PAYMENTS, rows, columnWidths = listOf(14, 16, 16, 12, 17, 20, 15, 10, 13, 14, 18, 14, 40), frozenRows = 1)
     }
 
     private fun sourcesSheet(report: Report): Sheet {
@@ -308,6 +309,8 @@ object ReportWorkbook {
                         method = parseLabel(row.getValue("Method"), PaymentMethod.entries, ::methodLabel),
                         reference = row.getValue("Reference"),
                         enteredBy = row.getValue("Entered by"),
+                        // Reports from app 1.1.0 and older have no Correction column.
+                        correction = row["Correction"].orEmpty(),
                     )
                 },
             )

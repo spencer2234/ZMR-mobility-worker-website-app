@@ -20,6 +20,20 @@ enum class PaymentError {
     METHOD_REQUIRED,
     REFERENCE_REQUIRED,
     AMOUNT_INVALID,
+
+    /** Corrections only: why the payment is being corrected. */
+    REASON_REQUIRED,
+
+    /** Corrections only: the correct amount is what the payment already says. */
+    AMOUNT_UNCHANGED,
+}
+
+sealed interface CorrectPaymentResult {
+    data object Saved : CorrectPaymentResult
+    data class Invalid(val errors: Set<PaymentError>) : CorrectPaymentResult
+
+    /** No such payment, or it is itself a correction (correct the original instead). */
+    data object NotFound : CorrectPaymentResult
 }
 
 sealed interface RecordPaymentResult {
@@ -92,6 +106,41 @@ class PaymentRepository(
         }
 
     /**
+     * Fixes a payment typed wrong. Payments are never changed, so this adds a correction row
+     * for the difference between what the payment adds up to now and [correctPaise] (0 cancels
+     * it). The correction keeps the original's type, method and reference, so totals, past due
+     * and reports all come out right, and both rows stay in the history with who and why.
+     */
+    suspend fun correctPayment(paymentId: Long, correctPaise: Long, reason: String): CorrectPaymentResult {
+        val cleanReason = reason.collapseSpaces().take(MAX_REASON_LENGTH)
+        val rows = paymentDao.getWithCorrections(paymentId)
+        val original = rows.firstOrNull { it.id == paymentId && it.correctsPaymentId == null }
+            ?: return CorrectPaymentResult.NotFound
+        val differencePaise = correctPaise - rows.sumOf { it.amountPaise }
+        val errors = buildSet {
+            if (correctPaise !in 0..Money.MAX_AMOUNT_PAISE) add(PaymentError.AMOUNT_INVALID)
+            else if (differencePaise == 0L) add(PaymentError.AMOUNT_UNCHANGED)
+            if (cleanReason.isEmpty()) add(PaymentError.REASON_REQUIRED)
+        }
+        if (errors.isNotEmpty()) return CorrectPaymentResult.Invalid(errors)
+        val now = clock.millis()
+        paymentDao.insertAll(
+            listOf(
+                original.copy(
+                    id = 0,
+                    amountPaise = differencePaise,
+                    receivedAt = now,
+                    enteredBy = session.userName,
+                    enteredAt = now,
+                    correctsPaymentId = original.id,
+                    correctionReason = cleanReason,
+                ),
+            ),
+        )
+        return CorrectPaymentResult.Saved
+    }
+
+    /**
      * What every payment needs: a method, a reference and a valid amount. When they are there,
      * [save] gets a function that makes this renter's payment rows, stamped with who and when.
      */
@@ -128,5 +177,6 @@ class PaymentRepository(
 
     companion object {
         const val MAX_REFERENCE_LENGTH = 40
+        const val MAX_REASON_LENGTH = 120
     }
 }

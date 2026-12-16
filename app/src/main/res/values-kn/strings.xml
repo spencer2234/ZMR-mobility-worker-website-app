@@ -184,6 +184,17 @@
     <string name="payment_already_recorded">ಮೊದಲ ಪಾವತಿ ಈಗಾಗಲೇ ದಾಖಲಾಗಿದೆ.</string>
     <string name="payment_recorded_line">%1$s · %2$s · %3$s</string>
     <string name="payment_recorded_detail">ಉಲ್ಲೇಖ %1$s · ದಾಖಲಿಸಿದವರು %2$s, %3$s</string>
+    <string name="payments_recorded_title">ದಾಖಲಾದ ಪಾವತಿಗಳು</string>
+    <string name="action_correct_payment">ಸರಿಪಡಿಸಿ</string>
+    <string name="correct_payment_title">ಪಾವತಿ ಸರಿಪಡಿಸಿ</string>
+    <string name="correct_payment_body">%1$s ಎಂದು ದಾಖಲಾಗಿದೆ. ಸರಿಯಾದ ಮೊತ್ತ ನಮೂದಿಸಿ, ಹಣ ಬಂದಿಲ್ಲದಿದ್ದರೆ 0. ತಪ್ಪು ಮೊತ್ತ ಇತಿಹಾಸದಲ್ಲಿ ಉಳಿಯುತ್ತದೆ.</string>
+    <string name="field_correct_amount">ಸರಿಯಾದ ಮೊತ್ತ</string>
+    <string name="field_correction_reason">ಏನು ತಪ್ಪಾಗಿದೆ?</string>
+    <string name="action_save_correction">ತಿದ್ದುಪಡಿ ಉಳಿಸಿ</string>
+    <string name="error_reason_required">ತಿದ್ದುಪಡಿಯ ಕಾರಣ ಬರೆಯಿರಿ</string>
+    <string name="error_amount_unchanged">ಈ ಮೊತ್ತ ಈಗಾಗಲೇ ದಾಖಲಾಗಿದೆ</string>
+    <string name="payment_first_recorded">ಮೊದಲು %1$s ಎಂದು ದಾಖಲಾಗಿತ್ತು</string>
+    <string name="payment_corrected_line">%2$s ಅವರು %1$s ಗೆ ಸರಿಪಡಿಸಿದರು, %3$s: %4$s</string>
     <string name="action_settings">ಕಂಪನಿ ಸೆಟ್ಟಿಂಗ್‌ಗಳು</string>
     <string name="settings_title">ಕಂಪನಿ ಸೆಟ್ಟಿಂಗ್‌ಗಳು</string>
     <string name="settings_intro">ಬಾಡಿಗೆದಾರರು ಹಣ ಕಳುಹಿಸುವ ಸ್ಥಳ, ಮೊದಲ ಪಾವತಿ ಮೊತ್ತಗಳು, ಮತ್ತು ಆಹ್ವಾನಗಳಲ್ಲಿ ಕಳುಹಿಸುವ ಲಿಂಕ್‌ಗಳು.</string>
